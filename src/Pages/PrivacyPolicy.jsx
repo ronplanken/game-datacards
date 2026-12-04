@@ -8,6 +8,10 @@ export const PrivacyPolicy = () => {
       </a>
       <h1>Privacy Policy</h1>
       <p className="legal-updated">Last updated: December 4, 2026</p>
+      <p className="legal-notice">
+        This policy was updated. We added a section on <a href="#analytics">analytics</a> that explains what Umami
+        records.
+      </p>
 
       <h2>Who We Are</h2>
       <p>
@@ -127,7 +131,7 @@ export const PrivacyPolicy = () => {
         necessary, no consent banner is required under the Dutch Telecommunicatiewet.
       </p>
 
-      <h2>Analytics</h2>
+      <h2 id="analytics">Analytics</h2>
       <p>
         We use Umami to see how Game Datacards is used and to find errors. Umami runs on our own server at Hetzner in
         the EU. No data goes to an outside analytics company. Umami does not use cookies and does not store your IP

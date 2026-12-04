@@ -20,6 +20,15 @@
   margin-bottom: 40px;
 }
 
+.legal-page .legal-notice {
+  margin: -24px 0 40px;
+  padding: 10px 14px;
+  font-size: 14px;
+  background: #f5f7fa;
+  border-left: 3px solid #1890ff;
+  border-radius: 4px;
+}
+
 .legal-page h2 {
   font-size: 20px;
   font-weight: 600;
