@@ -77,6 +77,9 @@ function versionJsonPlugin() {
     writeBundle({ dir }) {
       fs.writeFileSync(path.resolve(dir, "version.json"), versionData);
     },
+    transformIndexHtml(html) {
+      return html.replaceAll("__APP_VERSION__", packageJson.version);
+    },
   };
 }
 
