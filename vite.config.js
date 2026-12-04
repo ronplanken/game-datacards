@@ -6,6 +6,7 @@ import { nodePolyfills } from "vite-plugin-node-polyfills";
 import path from "path";
 import fs from "fs";
 import { execSync } from "child_process";
+import { UMAMI_BEFORE_SEND_SCRIPT } from "./src/Helpers/umamiBeforeSend.js";
 
 const packageJson = JSON.parse(fs.readFileSync("./package.json", "utf-8"));
 const buildId = Date.now().toString(36);
@@ -78,7 +79,9 @@ function versionJsonPlugin() {
       fs.writeFileSync(path.resolve(dir, "version.json"), versionData);
     },
     transformIndexHtml(html) {
-      return html.replaceAll("__APP_VERSION__", packageJson.version);
+      return html
+        .replaceAll("__APP_VERSION__", packageJson.version)
+        .replace("__UMAMI_BEFORE_SEND__", UMAMI_BEFORE_SEND_SCRIPT);
     },
   };
 }
