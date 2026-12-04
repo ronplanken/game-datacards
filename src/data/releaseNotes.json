@@ -299,5 +299,12 @@
     "body": "A new Show enhancement switch in the card editor hides the enhancement block on a unit's datacard. It only appears when the unit has an enhancement.",
     "severity": "info",
     "timestamp": 1793536468
+  },
+  {
+    "version": "3.13.16",
+    "title": "Privacy policy updated",
+    "body": "The privacy policy has a new Analytics section. It explains what our own analytics records and that it uses no cookies.",
+    "severity": "info",
+    "timestamp": 1796397350
   }
 ]
