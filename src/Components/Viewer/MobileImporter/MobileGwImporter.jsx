@@ -14,6 +14,7 @@ import {
   getImportableUnits,
   filterCardWeapons,
   matchEnhancementsToFaction,
+  getImportAttachments,
   getImportRoster,
   getImportUnitSize,
 } from "../../../Helpers/gwAppImport.helpers";
@@ -274,6 +275,14 @@ export const MobileGwImporter = ({ isOpen, onClose }) => {
         }
 
         return { card, points, enhancement, isWarlord: unit.isWarlord };
+      });
+
+      getImportAttachments(
+        importableUnits,
+        cardsToImport.map((entry) => entry.card),
+        army,
+      ).forEach((squadIndex, index) => {
+        if (squadIndex != null) cardsToImport[index].attachedToIndex = squadIndex;
       });
 
       // Create list with all cards atomically, with the roster the export stated

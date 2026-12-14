@@ -19,6 +19,13 @@ import {
   getListFactionId,
   getUnitDetachmentOptions,
 } from "../../../Helpers/listRoster.helpers";
+import {
+  getAttachmentType,
+  getEligibleSquads,
+  isAttachableLeader,
+  keepEligibleAttachment,
+  requiresAttachment,
+} from "../../../Helpers/listAttachments.helpers";
 import { localize } from "../../../Helpers/localization.helpers";
 import { useUmami } from "../../../Hooks/useUmami";
 import { useMobileList } from "../useMobileList";
@@ -67,6 +74,7 @@ export const ListAdd = ({ isVisible, setIsVisible }) => {
 
   const [selectedEnhancement, setSelectedEnhancement] = useState();
   const [isWarlord, setIsWarlord] = useState(false);
+  const [selectedAttachment, setSelectedAttachment] = useState();
   const [detachmentPickerOpen, setDetachmentPickerOpen] = useState(false);
   const [selectedUnitSize, setSelectedUnitSize] = useState(() =>
     availableTiers.length === 1 ? availableTiers[0] : undefined,
@@ -100,6 +108,7 @@ export const ListAdd = ({ isVisible, setIsVisible }) => {
     if (isVisible) {
       setSelectedEnhancement(undefined);
       setIsWarlord(false);
+      setSelectedAttachment(undefined);
       setSelectedUnitSize(availableTiers.length === 1 ? availableTiers[0] : undefined);
     }
   }, [isVisible, activeCard]);
@@ -121,21 +130,31 @@ export const ListAdd = ({ isVisible, setIsVisible }) => {
       selectedDetachment: { ...settings.selectedDetachment, [activeCard.faction_id]: detachment },
     });
     setSelectedEnhancement(undefined); // Reset enhancement when detachment changes
+    setSelectedAttachment((current) =>
+      keepEligibleAttachment(activeCard, current, lists[selectedList]?.cards, { detachment, enhancement: undefined }),
+    );
   };
 
   const handleAddToList = () => {
-    addDatacard(activeCard, selectedUnitSize, selectedEnhancement, isWarlord);
+    if (selectedAttachment) {
+      addDatacard(activeCard, selectedUnitSize, selectedEnhancement, isWarlord, { attachedTo: selectedAttachment });
+    } else {
+      addDatacard(activeCard, selectedUnitSize, selectedEnhancement, isWarlord);
+    }
     trackEvent("list-add-unit", { unitName: activeCard.name, isWarlord });
     handleClose();
     message.success(`${activeCard.name} added to list`);
   };
 
   const selectEnhancement = (enhancement) => {
-    if (selectedEnhancement?.name === enhancement?.name) {
-      setSelectedEnhancement(undefined);
-    } else {
-      setSelectedEnhancement(enhancement);
-    }
+    const next = selectedEnhancement?.name === enhancement?.name ? undefined : enhancement;
+    setSelectedEnhancement(next);
+    setSelectedAttachment((current) =>
+      keepEligibleAttachment(activeCard, current, lists[selectedList]?.cards, {
+        detachment: attachmentDetachment,
+        enhancement: next,
+      }),
+    );
   };
 
   // Regular enhancements are once per army; Upgrades may be taken up to three
@@ -149,14 +168,21 @@ export const ListAdd = ({ isVisible, setIsVisible }) => {
   // Filter enhancements for current detachment and card. Characters take regular
   // enhancements; non-character units can take enhancements flagged as upgrades
   // (equipableByNonCharacter). Epic Heroes take neither.
-  const { enhancements: availableEnhancements, showDetachmentPicker: showDetachments } = getUnitDetachmentOptions(
-    cardFaction,
-    activeCard,
-    armyDetachments,
-    selectedDetachment,
-  );
+  const {
+    enhancements: availableEnhancements,
+    showDetachmentPicker: showDetachments,
+    attachmentDetachment,
+  } = getUnitDetachmentOptions(cardFaction, activeCard, armyDetachments, selectedDetachment);
   const showEnhancements = !isEpicHero && availableEnhancements.length > 0;
   const enhancementLabel = isCharacter ? "Enhancement" : "Upgrade";
+  const attachmentType = getAttachmentType(activeCard);
+  const mustAttach = requiresAttachment(activeCard);
+  const eligibleSquads = isAttachableLeader(activeCard)
+    ? getEligibleSquads(activeCard, lists[selectedList]?.cards || [], {
+        detachment: attachmentDetachment,
+        enhancement: selectedEnhancement,
+      })
+    : [];
 
   // Don't show for cards without array-based points (e.g., AoS warscrolls)
   if (!activeCard || !Array.isArray(activeCard?.points)) return null;
@@ -177,7 +203,8 @@ export const ListAdd = ({ isVisible, setIsVisible }) => {
                     className={`list-add-option ${isSamePointsTier(selectedUnitSize, point) ? "selected" : ""}`}
                     onClick={() => setSelectedUnitSize(point)}>
                     <span className="option-label">
-                      {point.models} models{point.keyword ? ` (${localize(point.keyword, settings.language)})` : ""}
+                      {point.models} {point.models > 1 ? "models" : "model"}
+                      {point.keyword ? ` (${localize(point.keyword, settings.language)})` : ""}
                       {restrictionLabel && <span className="option-sublabel">{restrictionLabel}</span>}
                     </span>
                     <span className="option-value">{point.cost} pts</span>
@@ -237,6 +264,34 @@ export const ListAdd = ({ isVisible, setIsVisible }) => {
                     </button>
                   );
                 })}
+              </div>
+            </div>
+          )}
+
+          {eligibleSquads.length > 0 && (
+            <div className="list-add-section">
+              <h4 className="list-add-section-title">
+                {attachmentType === "support" ? "Attach to unit (required)" : "Attach to unit"}
+              </h4>
+              {mustAttach && !selectedAttachment && (
+                <p className="list-add-warning">This Support unit must be attached to a unit.</p>
+              )}
+              <div className="list-add-options">
+                {!mustAttach && (
+                  <button
+                    className={`list-add-option ${!selectedAttachment ? "selected" : ""}`}
+                    onClick={() => setSelectedAttachment(undefined)}>
+                    <span className="option-label">Not attached</span>
+                  </button>
+                )}
+                {eligibleSquads.map((squad) => (
+                  <button
+                    key={squad.uuid}
+                    className={`list-add-option ${selectedAttachment === squad.uuid ? "selected" : ""}`}
+                    onClick={() => setSelectedAttachment(squad.uuid)}>
+                    <span className="option-label">{squad.name}</span>
+                  </button>
+                ))}
               </div>
             </div>
           )}

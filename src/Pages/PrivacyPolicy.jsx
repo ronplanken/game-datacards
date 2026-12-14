@@ -7,7 +7,11 @@ export const PrivacyPolicy = () => {
         &larr; Back to Game Datacards
       </a>
       <h1>Privacy Policy</h1>
-      <p className="legal-updated">Last updated: February 13, 2026</p>
+      <p className="legal-updated">Last updated: December 4, 2026</p>
+      <p className="legal-notice">
+        This policy was updated. We added a section on <a href="#analytics">analytics</a> that explains what Umami
+        records.
+      </p>
 
       <h2>Who We Are</h2>
       <p>
@@ -62,6 +66,10 @@ export const PrivacyPolicy = () => {
           <tr>
             <td>Sending service-related emails (invites, account notices)</td>
             <td>Contract performance (Art. 6(1)(b))</td>
+          </tr>
+          <tr>
+            <td>Usage analytics and error tracking</td>
+            <td>Legitimate interest (Art. 6(1)(f))</td>
           </tr>
           <tr>
             <td>Security, fraud prevention, and server logs</td>
@@ -121,6 +129,20 @@ export const PrivacyPolicy = () => {
         We use only essential cookies required for the service to function, such as authentication session cookies. We
         do not use tracking cookies, advertising cookies, or third-party analytics. Because these cookies are strictly
         necessary, no consent banner is required under the Dutch Telecommunicatiewet.
+      </p>
+
+      <h2 id="analytics">Analytics</h2>
+      <p>
+        We use Umami to see how Game Datacards is used and to find errors. Umami runs on our own server at Hetzner in
+        the EU. No data goes to an outside analytics company. Umami does not use cookies and does not store your IP
+        address.
+      </p>
+      <p>
+        It records the pages you visit, the site you came from, your browser, operating system, device type, screen size
+        and language, an approximate location (country, region and city, looked up from your IP address), and actions
+        such as using a feature. It also records errors in the app, with the page and technical details of the error.
+        For some visits it records where you click and how far you scroll, which we use for heatmaps. We do not record
+        what you type or what is on your screen.
       </p>
 
       <h2>How Long We Keep Your Data</h2>

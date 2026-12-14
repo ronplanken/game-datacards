@@ -1,6 +1,7 @@
 import Fuse from "fuse.js";
 import { v4 as uuidv4 } from "uuid";
 import { parseArmyList } from "./armyListParser.helpers";
+import { canAttachTo } from "./listAttachments.helpers";
 import { localize } from "./localization.helpers";
 import { BATTLE_SIZES, canAddDetachment } from "./listRoster.helpers";
 import { filterPointsTiersForArmy, getSelectablePointsTiers } from "./listPoints.helpers";
@@ -72,6 +73,7 @@ export const parseGwAppText = (text) => {
     disposition: list.disposition,
     subfaction: list.subfaction,
     units: list.units.map((unit) => ({
+      id: unit.id,
       originalName: unit.name,
       points: unit.points ?? 0,
       models: unit.models ?? 1,
@@ -600,6 +602,25 @@ export const matchEnhancementsToFaction = (units, faction, listDetachment) => {
   });
 };
 
+export const getImportAttachments = (units, cards, army = {}) => {
+  const list = Array.isArray(units) ? units : [];
+  const indexById = new Map(list.map((unit, index) => [unit?.id, index]));
+  const attachments = list.map(() => null);
+
+  list.forEach((unit, squadIndex) => {
+    (unit?.leaders || []).forEach((ref) => {
+      const leaderIndex = indexById.get(ref?.id);
+      if (leaderIndex == null || leaderIndex === squadIndex || attachments[leaderIndex] != null) return;
+      const leader = cards?.[leaderIndex];
+      const enhancement = list[leaderIndex]?.enhancement;
+      if (!canAttachTo(leader, cards?.[squadIndex], { detachment: army?.detachments, enhancement })) return;
+      attachments[leaderIndex] = squadIndex;
+    });
+  });
+
+  return attachments;
+};
+
 /**
  * Build import-ready card objects from matched units.
  * Assigns UUIDs, sets points/models, applies enhancements, and filters weapons.
@@ -612,7 +633,7 @@ export const matchEnhancementsToFaction = (units, faction, listDetachment) => {
  * @returns {Array} Array of card objects ready for import
  */
 export const buildCardsFromUnits = (units, army = {}, language = "en") => {
-  return units.map((unit) => {
+  const cards = units.map((unit) => {
     let card = { ...unit.matchedCard };
     card.uuid = uuidv4();
     card.isCustom = true;
@@ -642,6 +663,12 @@ export const buildCardsFromUnits = (units, army = {}, language = "en") => {
 
     return card;
   });
+
+  getImportAttachments(units, cards, army).forEach((squadIndex, index) => {
+    if (squadIndex != null) cards[index].attachedTo = cards[squadIndex].uuid;
+  });
+
+  return cards;
 };
 
 // 11th edition army roster.

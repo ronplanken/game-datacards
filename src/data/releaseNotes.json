@@ -299,5 +299,26 @@
     "body": "A new Show enhancement switch in the card editor hides the enhancement block on a unit's datacard. It only appears when the unit has an enhancement.",
     "severity": "info",
     "timestamp": 1793536468
+  },
+  {
+    "version": "3.13.16",
+    "title": "Privacy policy updated",
+    "body": "The privacy policy has a new Analytics section. It explains what our own analytics records and that it uses no cookies.",
+    "severity": "info",
+    "timestamp": 1796397350
+  },
+  {
+    "version": "3.13.17",
+    "title": "Configure and attach units in mobile lists",
+    "body": "Each unit in a mobile list now has a configure button to change its size or enhancement. In 11th edition lists you can attach a leader or support unit there, or right away when adding it.",
+    "severity": "info",
+    "timestamp": 1797253360
+  },
+  {
+    "version": "3.13.18",
+    "title": "List text export follows the 40K app format",
+    "body": "The text export of a 40K list now has the faction, model counts and attached units in the format of the Warhammer 40,000 app. The import reads list builder exports and attaches leaders to their units again.",
+    "severity": "info",
+    "timestamp": 1797284020
   }
 ]
