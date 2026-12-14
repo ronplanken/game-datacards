@@ -14,7 +14,9 @@ import {
   getImportableUnits,
   filterCardWeapons,
   matchEnhancementsToFaction,
+  describeUnattachedLeaders,
   getImportAttachments,
+  getUnattachedLeaderNames,
   getImportRoster,
   getImportUnitSize,
 } from "../../../Helpers/gwAppImport.helpers";
@@ -293,6 +295,14 @@ export const MobileGwImporter = ({ isOpen, onClose }) => {
       });
 
       message.success(`Imported ${importableUnits.length} units to "${listName || "Imported List"}"`);
+      const unattached = describeUnattachedLeaders(
+        getUnattachedLeaderNames(
+          importableUnits,
+          cardsToImport.map((entry) => entry.card),
+          army,
+        ),
+      );
+      if (unattached) message.warning(unattached);
       handleClose();
     } catch (err) {
       console.error("GW app list import failed", err);
