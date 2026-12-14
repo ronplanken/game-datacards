@@ -1,0 +1,5 @@
+{
+  "title": "List text export follows the 40K app format",
+  "body": "The text export of a 40K list now has the faction, model counts and attached units in the format of the Warhammer 40,000 app. The import reads list builder exports and attaches leaders to their units again.",
+  "severity": "info"
+}

@@ -1,8 +1,8 @@
 ---
 title: GW App List Import
-description: How a Warhammer 40,000 app list export is read into a list, for both 10th and 11th edition, including the shared parser and the 11e army roster it restores
+description: How a Warhammer 40,000 app list export is read into a list and written back as text, for both 10th and 11th edition, including the shared parser, the 11e army roster and the attached units it restores
 category: features
-tags: [import, gw-app, 40k-10e, 40k-11e, parser, detachments, battle-size]
+tags: [import, export, gw-app, 40k-10e, 40k-11e, parser, detachments, battle-size, attached-units]
 related:
   - 40k-11e-list-building.md
   - listforge-direct-read-import.md
@@ -15,6 +15,7 @@ file_locations:
   exporter_helpers: src/Helpers/gwAppExport.helpers.js
   exporter_tests: src/Helpers/__tests__/gwAppExport.helpers.test.js
   importer_tests: src/Helpers/__tests__/gwAppImport.roster.test.js
+  attachment_tests: src/Helpers/__tests__/gwAppImport.attachments.test.js
   mobile_importer: src/Components/Viewer/MobileImporter/MobileGwImporter.jsx
   desktop_tab: src/Components/Importer/tabs/GwAppTab.jsx
   list_overview: src/Components/Viewer/ListCreator/ListOverview.jsx
@@ -36,6 +37,7 @@ file_locations:
   - [Size tiers](#size-tiers)
   - [Weapon filtering](#weapon-filtering)
   - [Enhancements](#enhancements)
+  - [Attached units](#attached-units)
 - [The 11th edition army roster](#the-11th-edition-army-roster)
   - [Battle size](#battle-size)
   - [Detachments](#detachments)
@@ -60,6 +62,7 @@ restores.
 | Mobile — Lists sheet | `ListOverview` → `MobileGwImporter` | `40k-10e`, `40k-11e` |
 | Desktop — Import modal | `Importer` → `GwAppTab` | `40k-10e`, `40k-11e` |
 | Desktop — Export modal | `Exporter` (GW app text) | `40k-10e`, `40k-11e` |
+| Mobile — Lists sheet, copy | `ListOverview` (GW app text) | `40k-10e`, `40k-11e` |
 
 The List Forge import stays 10th edition only: it builds its cards itself, tagged
 `40k-10e`, rather than matching them against the loaded datasource.
@@ -72,7 +75,7 @@ The List Forge import stays 10th edition only: it builds its cards itself, tagge
 parseArmyList(text) -> ArmyList
 ```
 
-It is a JavaScript port of `src/lib/army-list/parse.ts` from the
+It is a JavaScript port of `src/lib/army-list/parse.ts` and `model-lines.ts` from the
 `wargaming-streamer-saas` repository, where the same module is shared with the
 40k-ez app. The port keeps the upstream structure, names and comments so a fix
 made there can be transplanted here line for line.
@@ -83,6 +86,7 @@ made there can be transplanted here line for line.
 |-------|--------|-------|
 | Title format | `<name> (<pts> Points)`, then faction, chapter, detachment, disposition, battle size | Section headers (`CHARACTERS`, `BATTLELINE`, `ATTACHED UNITS`, …), `<name> (<pts> points)`, bullet sub-lines for models and wargear |
 | WTC / `+++` | A `+ FACTION KEYWORD:` / `+ DETACHMENT:` / `+ TOTAL ARMY POINTS:` block | Either the same section headers, or units listed straight after the block with a `CharN:` roster slot |
+| List builder | The list name, then `Faction:`, `Detachment:`, `Battle Size:`, `Total:` and `Force Disposition:` fields | `EPIC HERO`, `CHARACTER` and role sections (`INFANTRY`, ...), `<name> ×<models> (<pts> pts) · Warlord`, wargear on one `·` line, and a `└ Leads: <unit>` line for the unit a character leads |
 
 The two are routinely stacked — a WTC block pasted on top of an ordinary app
 export — so both are read rather than one being chosen.
@@ -92,6 +96,11 @@ comma, dot and four widths of space as a thousands separator; a `*` footnote on 
 unit that also has the Battleline keyword; player annotations in brackets or after
 a dash; theme-song links in the header; a detachment whose points fall onto the
 next line; lost indentation in a unit's bullets.
+
+In a list builder export any upper case line after the `Faction:` field is a
+section header, so a role the parser has no name for still keeps its units. A
+unit on a `Leads:` line is a unit of its own, led by the unit above it, and that
+unit is filed under characters.
 
 ### What it produces
 
@@ -195,6 +204,22 @@ The parsed enhancement is matched to the faction's own by name and detachment
 it only as an `(Upgrade)`. Its points are subtracted from the unit's before a size
 tier is picked, so the datasheet lands on its own price.
 
+### Attached units
+
+The parser writes each character onto the unit it leads (`leaders`), whether the
+export states that with an `Attached Unit N` block, a `Leading:` line or a
+`Leads:` line. `getImportAttachments(units, cards, army)` turns that into the
+list's own model, where the leader card points at its squad with `attachedTo`.
+
+An attachment is only restored when `canAttachTo` allows it for the matched
+datasheets, the army's detachments and the leader's enhancement. 10th edition
+datasheets carry no `attachesTo` data, so a 10th edition import attaches nothing.
+A unit that was skipped in the review step is left out, and so is its attachment.
+
+`buildCardsFromUnits` applies the result on desktop. The mobile importer passes
+it to `createListWithCards` as `attachedToIndex`, because that function assigns
+the card uuids.
+
 ## The 11th edition army roster
 
 `getImportRoster(parsed, faction)` returns `{ battleSize, detachments }`, which
@@ -227,9 +252,12 @@ for, so an import can never build a roster the list builder itself would refuse.
 
 ## Export
 
-The GW app text export is built by `src/Helpers/gwAppExport.helpers.js` and shown
-in the Export modal (`Exporter.jsx`). It is edition-agnostic and produces a shape
-this parser reads back, so a list round-trips.
+The GW app text export is built by `buildGwAppListText(category, cards, { language, factionName })`
+in `src/Helpers/gwAppExport.helpers.js`. The Export modal (`Exporter.jsx`) and the
+copy action of the mobile Lists sheet (`ListOverview.jsx`) both use it for
+`40k-10e` and `40k-11e`. It follows the title format of the Warhammer 40,000 app
+for 11th edition, which this parser and the shared parser of the 40k-ez and gd
+streamer apps both read.
 
 The text is written as:
 
@@ -237,37 +265,70 @@ The text is written as:
 <list name> (<total> points)
 
 <faction>
-<detachment> (<DP> Detachment Points)
+<battle size> (<battle size points> points)
+<detachment> and <detachment> (<DP> Detachment Points)
 Force Dispositions: <disposition>[, <disposition>]
-<battle size> (<battle size points> Points)
+
+ATTACHED UNITS
+
+Attached Unit 1
+
+<leader> (<points> points)
+  • Attached as: Leader (Character)
+  • Warlord
+  • Enhancements: <name> (+<cost> pts)
+
+<squad> (<points> points)
+  • Attached as: Bodyguard (Battleline)
+  • <models>x <squad>
+    • <weapon>
+    • <quantity>x <paid wargear>
 
 CHARACTERS
 
-<unit> <models>x (<points> pts)
-   • Warlord
-   • Enhancements: <name> (+<cost> pts)
-   • <quantity>x <wargear>
+<unit> (<points> points)
+
+Exported with https://game-datacards.eu
 ```
 
 Header rules:
 
-- The detachment lines are written per detachment the army holds, each with its
-  DP cost and, when the detachment has them, its force dispositions separated by
-  a comma. The parser
-  reads the first detachment and skips the rest, so a multi-detachment list
-  round-trips only its first one.
+- The faction line is the name of the list's faction, which the caller resolves
+  from the datasource. It is left out when the faction is unknown.
+- All detachments are written on one line, joined by "and", with the Detachment
+  Points they cost together. The import finds each of them again in that line.
 - "Detachment Points" is always written in the plural, since that is what the
   parser matches on.
+- The force dispositions of all detachments are written once each on a labelled
+  line.
 - The battle size line is written for a list that stores one, and for an 11e list
   that does not (it falls back to Strike Force, the same default the app shows).
   A 10e list without a stored battle size gets no line.
+- The footer starts with "Exported with", which every parser reads as the end of
+  the list.
 
 Unit rules:
 
 - Unit points are `getCardDisplayCost`, so the size tier, the enhancement, paid
   wargear and the 11e roster surcharge are all counted and the units add up to
   the header total.
-- Only wargear that costs points is written, because that is all a list card
-  stores. Free loadout choices are not part of the export.
+- The model count is written as a model line under the unit, never in the unit
+  name. A single model gets a model line only when a loadout follows it.
+- Paid wargear is nested under the model line with its quantity.
+- Weapons are written only for a card whose loadout was narrowed, which is a card
+  with at least one inactive weapon profile. An import from the app leaves a card
+  in that state. A card that still has every profile active lists every option of
+  the datasheet, so its weapons say nothing about the loadout and are left out.
+- A single model without a loadout has no lines under it, and a parser reads its
+  model count as unknown.
 - Wargear bullets carry no points of their own. Their cost is already in the unit
   line, and a bullet ending in "(+N pts)" is read back as an enhancement.
+
+Attached units:
+
+- A squad with units attached to it (`attachedTo`) is written as one
+  `Attached Unit N` block: the attached units first, then the squad.
+- An attached unit states its role as `Leader` or `Support`, from
+  `getAttachmentType`, followed by `(Character)` when it has that keyword. The
+  squad is a `Bodyguard`, followed by `(Battleline)` when it has that keyword.
+- A unit whose squad is no longer in the list is written in its own section.

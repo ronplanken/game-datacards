@@ -1,7 +1,7 @@
 // Parser for Warhammer 40,000 app list exports, covering 10th and 11th edition.
 //
-// PORTED FILE. This is a JavaScript port of `src/lib/army-list/parse.ts` and its
-// `types.ts` from the wargaming-streamer-saas repository, where the same module
+// PORTED FILE. This is a JavaScript port of `src/lib/army-list/parse.ts`, its
+// `model-lines.ts` and its `types.ts` from the wargaming-streamer-saas repository, where the same module
 // is kept byte-identical between the 40k-ez app and the gd streamer app. This
 // app is JavaScript with a different prettier config, so a byte-identical copy
 // is not possible; the port keeps the structure, the names and the comments so a
@@ -84,6 +84,8 @@
 const SECTION_HEADERS = {
   CHARACTER: "characters",
   CHARACTERS: "characters",
+  "EPIC HERO": "characters",
+  "EPIC HEROES": "characters",
   BATTLELINE: "battleline",
   "BATTLE LINE": "battleline",
   "DEDICATED TRANSPORTS": "transports",
@@ -114,7 +116,7 @@ const THOUSANDS_SEPARATORS = ",.\\u0020\\u00a0\\u202f\\u2009";
 // ("[proxy]", "- Pablo Escobar himself", "-Los Verdugos"). The space in front
 // of the dash is what keeps a hyphen inside a name out of it.
 const UNIT_LINE = new RegExp(
-  `^(.+?)\\s*\\(([\\d${THOUSANDS_SEPARATORS}]+)\\s*(?:points|pts)\\)\\*?(?:\\s*\\[[^\\]]*\\])?(?:\\s*:\\s*(.*?))?(?:\\s+[-\\u2013\\u2014].*)?\\s*$`,
+  `^(.+?)\\s*\\(([\\d${THOUSANDS_SEPARATORS}]+)\\s*(?:points|pts)\\)\\*?(?:\\s*\\u00b7\\s*([^:\\[\\s]+(?:\\s+[^:\\[\\s]+)*?))?(?:\\s*\\[[^\\]]*\\])?(?:\\s*:\\s*(.*?))?(?:\\s+[-\\u2013\\u2014].*)?\\s*$`,
   "i",
 );
 
@@ -122,6 +124,27 @@ const UNIT_LINE = new RegExp(
 // in the header, between the detachment and the battle size, where a chapter or
 // legion would otherwise be read as the subfaction.
 const DISPOSITION_NAMES = /^(take and hold|purge the foe|reconnaissance|priority assets|disruption)$/i;
+
+const FACTION_FIELD = /^faction(?: keyword| used)?:\s*(.+)$/i;
+
+const LABELLED_FACTION = /^faction:/i;
+
+const HEADER_FIELD = /^(?:faction|detachments?|battle size|total|force dispositions?):/i;
+
+const ROLE_HEADER = /^[A-Z][A-Z' -]*$/;
+
+const SPENT_OF_LIMIT = new RegExp(
+  `^(?:total:\\s*)?(\\d(?:[${THOUSANDS_SEPARATORS}]?\\d)*)\\s*/\\s*\\d(?:[${THOUSANDS_SEPARATORS}]?\\d)*\\s*(?:points|pts)\\b`,
+  "i",
+);
+
+const SPENT_DETACHMENT_POINTS = /(\d+)\s*\/\s*\d+\s*DP\b/i;
+
+const RULE_LINE = /^[\u2500-\u257f]{3,}$/;
+
+const LEADS_PREFIX = /^\s*[\u2500-\u257f]?\s*leads:\s*/i;
+
+const COUNT_SUFFIX = /\s+[x\u00d7]\s*(\d+)$/i;
 
 // "+ Total Army Points: 1,995" in the WTC/+++ header block.
 const TOTAL_POINTS_LINE = new RegExp(`^total army points:\\s*([\\d${THOUSANDS_SEPARATORS}]+)`, "i");
@@ -138,7 +161,7 @@ const NON_UNIT_NAMES = new RegExp(`^(?:${BATTLE_SIZES})$`, "i");
 // so it is the one army total that is always there, even when the list has no
 // title line to carry one.
 const BATTLE_SIZE_LINE = new RegExp(
-  `^(${BATTLE_SIZES})\\s*\\(?\\s*([\\d${THOUSANDS_SEPARATORS}]+)\\s*(?:points|pts)\\)?\\s*$`,
+  `^(?:battle size:\\s*)?(${BATTLE_SIZES})\\s*\\(?\\s*([\\d${THOUSANDS_SEPARATORS}]+)\\s*(?:points|pts)\\)?\\s*$`,
   "i",
 );
 
@@ -183,7 +206,7 @@ const CHAR_PREFIX = /^(char\d+):\s*/i;
 // combat weapon"). A fragment can carry several of these in a row, e.g.
 // "Crisis Shas'ui: 2 with Gun Drone", so they are peeled off until only the
 // wargear name is left.
-const LOADOUT_PREFIX = /^(?:(?:[^:]+:|\d+\s+with|\d+x)\s*)+/i;
+const LOADOUT_PREFIX = /^(?:(?:[^:]+:|\d+\s+with|\d+[x\u00d7])\s*)+/i;
 
 const BULLET_CHARS = "•◦▪‣·*-";
 
@@ -238,7 +261,7 @@ const classify = (text) => {
   if (labelled)
     return { kind: "enhancement", value: labelled[1].trim(), cost: labelled[2] ? toNumber(labelled[2]) : null };
   if (/^warlord$/i.test(text)) return { kind: "warlord" };
-  if (/^exported with/i.test(text)) return { kind: "trailer" };
+  if (/^exported with/i.test(text) || RULE_LINE.test(text) || SPENT_OF_LIMIT.test(text)) return { kind: "trailer" };
   // WTC exports write the enhancement with no label at all, just its cost:
   // "Fade to Darkness (+30 pts)".
   const priced = text.match(/^(.+?)\s*\(\+?([\d,]+)\s*pts?\)\s*$/i);
@@ -452,6 +475,18 @@ const slug = (name) =>
 
 const equalsIgnoringCase = (a, b) => a.localeCompare(b, undefined, { sensitivity: "accent" }) === 0;
 
+const readDetachmentField = (line, info) => {
+  const det = line.match(/^detachments?:\s*(.+)$/i);
+  if (!det) return false;
+  if (!info.detachment) {
+    const value = det[1].trim();
+    const withPoints = value.match(DETACHMENT_POINTS);
+    info.detachment = withPoints ? withPoints[1].trim() : value;
+    if (withPoints) info.detachmentPoints = toNumber(withPoints[2]);
+  }
+  return true;
+};
+
 // Reads the preamble that precedes the first section header. A list may carry
 // a "+ FIELD:" block, a title-format header, or both stacked, so this reads
 // whichever parts are present rather than choosing one shape.
@@ -474,15 +509,9 @@ const parseHeader = (preamble) => {
   // whatever is left rather than returning on the block alone.
   for (const raw of preamble.filter((l) => l.trim().startsWith("+"))) {
     const line = raw.replace(/^\s*\+\s*/, "").trim();
-    const faction = line.match(/^faction(?: keyword| used)?:\s*(.+)$/i);
+    const faction = line.match(FACTION_FIELD);
     if (faction) info.faction ??= faction[1].trim();
-    const det = line.match(/^detachment:\s*(.+)$/i);
-    if (det && !info.detachment) {
-      const value = det[1].trim();
-      const withPoints = value.match(DETACHMENT_POINTS);
-      info.detachment = withPoints ? withPoints[1].trim() : value;
-      if (withPoints) info.detachmentPoints = toNumber(withPoints[2]);
-    }
+    readDetachmentField(line, info);
     const disposition = line.match(/^force dispositions?:\s*(.+)$/i);
     if (disposition) info.disposition ??= disposition[1].trim();
     const battleSize = line.match(/^battle size:\s*(.+)$/i);
@@ -493,8 +522,10 @@ const parseHeader = (preamble) => {
     if (wl) info.warlordCharId ??= wl[1];
   }
 
-  const lines = preamble.map((l) => l.trim()).filter((l) => l.length > 0 && !l.startsWith("+"));
+  const lines = preamble.map((l) => l.trim()).filter((l) => l.length > 0 && !l.startsWith("+") && !RULE_LINE.test(l));
   if (lines.length === 0) return info;
+
+  const labelledFaction = lines.find((l) => LABELLED_FACTION.test(l))?.match(FACTION_FIELD);
 
   // Title line: "<name> (<pts> points)". Not every export has one, and when it
   // is missing the first line is already the faction, so only skip it when it
@@ -505,10 +536,26 @@ const parseHeader = (preamble) => {
     info.name = title[1].trim();
     info.points ??= toNumber(title[2]);
   }
+  const named = !title && labelledFaction != null && !HEADER_FIELD.test(lines[0]);
+  if (named) info.name = lines[0];
+  if (labelledFaction) info.faction ??= labelledFaction[1].trim();
 
   // Skip the first line only when it really was a title. A list that opens on
   // its battle size still has to read that line, or the army total is lost.
-  for (const line of title ? lines.slice(1) : lines) {
+  for (const line of title || named ? lines.slice(1) : lines) {
+    const faction = line.match(FACTION_FIELD);
+    if (faction) {
+      info.faction ??= faction[1].trim();
+      continue;
+    }
+    if (readDetachmentField(line, info)) continue;
+    const spent = line.match(SPENT_OF_LIMIT);
+    if (spent) {
+      info.points = toNumber(spent[1]);
+      const detachmentPoints = line.match(SPENT_DETACHMENT_POINTS);
+      if (detachmentPoints) info.detachmentPoints ??= toNumber(detachmentPoints[1]);
+      continue;
+    }
     const det = line.match(DETACHMENT_POINTS);
     if (det && !info.detachment) {
       // Some exports break the line, leaving a bare "(3 Detachment Points)".
@@ -646,7 +693,13 @@ export const parseArmyList = (input) => {
   // Normalise every line once, so the section-header lookup below and the main
   // loop share the work.
   const keys = lines.map((l) => l.trim().toUpperCase().replace(/\s+/g, " "));
-  const firstSection = keys.findIndex((k) => k in SECTION_HEADERS);
+  const factionLine = lines.findIndex((l) => LABELLED_FACTION.test(l.trim()));
+  const sections = lines.map((raw, i) => {
+    if (keys[i] in SECTION_HEADERS) return SECTION_HEADERS[keys[i]];
+    const roleHeader = factionLine >= 0 && i > factionLine && ROLE_HEADER.test(raw.trimEnd());
+    return roleHeader ? "other" : null;
+  });
+  const firstSection = sections.findIndex((section) => section !== null);
 
   // Where the unit body begins. With section headers the preamble is everything
   // before the first one. Without them (a compact export that lists units right
@@ -672,14 +725,15 @@ export const parseArmyList = (input) => {
   // model count and flags can be computed when the next unit or section starts.
   let pending = null;
 
-  const flush = () => {
+  const flush = (leads = false) => {
     if (!pending) return;
     const body = readBody(pending.body);
     const modelLines = findModelLines(body, pending.name);
     const attached = currentSection === "attached";
     const attachedAs = body.find((l) => l.kind === "attachedAs")?.text ?? null;
-    const category =
-      currentSection === "attached"
+    const category = leads
+      ? "characters"
+      : currentSection === "attached"
         ? attachedCategory(attachedAs)
         : (currentSection ?? (pending.charId ? "characters" : "other"));
     // A leader opens a block, so a character attached as support joins the
@@ -690,6 +744,7 @@ export const parseArmyList = (input) => {
     // The header names the warlord by roster slot in a compact export, the unit
     // block flags it with a "Warlord" line in every other shape.
     const warlord =
+      pending.warlord ||
       body.some((l) => l.kind === "warlord") ||
       (pending.charId != null &&
         header.warlordCharId != null &&
@@ -706,7 +761,7 @@ export const parseArmyList = (input) => {
       enhancement: body.find((l) => l.kind === "enhancement")?.value ?? null,
       enhancementCost: body.find((l) => l.kind === "enhancement")?.cost ?? null,
       wargear: collectWargear(body, modelLines, pending.sameLineWargear),
-      leaders: [],
+      leaders: pending.leader ? [pending.leader] : [],
       attachment: role ? { group: attachedBlock, role } : null,
       block: attached ? attachedBlock : null,
       leads: body.find((l) => l.kind === "leading")?.value ?? null,
@@ -717,9 +772,10 @@ export const parseArmyList = (input) => {
   for (let i = bodyStart; i < lines.length; i++) {
     const raw = lines[i];
 
-    if (keys[i] in SECTION_HEADERS) {
+    const section = sections[i];
+    if (section !== null) {
       flush();
-      currentSection = SECTION_HEADERS[keys[i]];
+      currentSection = section;
       currentSectionLabel = keys[i];
       continue;
     }
@@ -742,12 +798,17 @@ export const parseArmyList = (input) => {
       continue;
     }
 
-    const { bulleted } = stripBullet(raw);
-    const unitMatch = raw.match(UNIT_LINE);
+    const led = pending ? raw.match(LEADS_PREFIX) : null;
+    const line = led ? raw.slice(led[0].length) : raw;
+    const { bulleted } = stripBullet(line);
+    const unitMatch = line.match(UNIT_LINE);
     // A unit line starts at the left margin and is not bulleted (bulleted
     // "(x pts)" lines are enhancements/wargear inside a unit).
     if (unitMatch && !bulleted && !isExportChrome(unitMatch[1].trim())) {
-      flush();
+      const sharedLeader = led && pending ? pending.leader : null;
+      flush(led !== null && sharedLeader === null);
+      const opener = led && !sharedLeader ? units[units.length - 1] : null;
+      const leader = opener ? { id: opener.id, name: opener.name } : sharedLeader;
       let name = unitMatch[1].trim();
       // Peel a "CharN:" roster slot, then a leading "Nx" model count, off the
       // name (compact exports carry both; the other export shapes carry neither).
@@ -755,15 +816,22 @@ export const parseArmyList = (input) => {
       const charId = charMatch ? charMatch[1] : null;
       if (charMatch) name = name.slice(charMatch[0].length);
       const countMatch = name.match(COUNT_PREFIX);
-      const count = countMatch ? Number(countMatch[1]) : null;
+      let count = countMatch ? Number(countMatch[1]) : null;
       if (countMatch) name = name.slice(countMatch[0].length);
+      const suffixMatch = name.match(COUNT_SUFFIX);
+      if (suffixMatch) {
+        count = Number(suffixMatch[1]);
+        name = name.slice(0, -suffixMatch[0].length);
+      }
       pending = {
         name: name.trim(),
         points: toNumber(unitMatch[2]),
         body: [],
         count,
         charId,
-        sameLineWargear: unitMatch[3]?.trim() || null,
+        sameLineWargear: unitMatch[4]?.trim() || null,
+        warlord: /\bwarlord\b/i.test(unitMatch[3] ?? ""),
+        leader,
       };
       continue;
     }

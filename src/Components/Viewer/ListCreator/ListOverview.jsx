@@ -21,6 +21,7 @@ import {
 import { message } from "../../Toast/message";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useDataSourceStorage } from "../../../Hooks/useDataSourceStorage";
+import { buildGwAppListText } from "../../../Helpers/gwAppExport.helpers";
 import { useSettingsStorage } from "../../../Hooks/useSettingsStorage";
 import { useCloudCategories, ListSyncButton } from "../../../Premium";
 import { useAuth } from "../../../Premium";
@@ -559,7 +560,14 @@ export const ListOverview = ({ isVisible, setIsVisible }) => {
       navigator.clipboard.writeText(cardNames);
       message.success("Card names copied to clipboard");
     } else {
-      const listText = isAoS ? formatAoSListText(sortedCards, sections) : format40kListText(sortedCards, sections);
+      const listText = isAoS
+        ? formatAoSListText(sortedCards, sections)
+        : canImport
+          ? buildGwAppListText(currentList, currentCards, {
+              language: settings.language,
+              factionName: listFaction?.name,
+            })
+          : format40kListText(sortedCards, sections);
       navigator.clipboard.writeText(listText);
       message.success("List copied to clipboard");
     }
