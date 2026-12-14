@@ -313,5 +313,12 @@
     "body": "Each unit in a mobile list now has a configure button to change its size or enhancement. In 11th edition lists you can attach a leader or support unit there, or right away when adding it.",
     "severity": "info",
     "timestamp": 1797253360
+  },
+  {
+    "version": "3.13.18",
+    "title": "List text export follows the 40K app format",
+    "body": "The text export of a 40K list now has the faction, model counts and attached units in the format of the Warhammer 40,000 app. The import reads list builder exports and attaches leaders to their units again.",
+    "severity": "info",
+    "timestamp": 1797284020
   }
 ]
