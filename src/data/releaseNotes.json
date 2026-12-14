@@ -306,5 +306,12 @@
     "body": "The privacy policy has a new Analytics section. It explains what our own analytics records and that it uses no cookies.",
     "severity": "info",
     "timestamp": 1796397350
+  },
+  {
+    "version": "3.13.17",
+    "title": "Configure and attach units in mobile lists",
+    "body": "Each unit in a mobile list now has a configure button to change its size or enhancement. In 11th edition lists you can attach a leader or support unit there, or right away when adding it.",
+    "severity": "info",
+    "timestamp": 1797253360
   }
 ]
