@@ -1,7 +1,7 @@
 import Fuse from "fuse.js";
 import { v4 as uuidv4 } from "uuid";
 import { parseArmyList } from "./armyListParser.helpers";
-import { canAttachTo } from "./listAttachments.helpers";
+import { canAttachTo, isAttachableLeader } from "./listAttachments.helpers";
 import { localize } from "./localization.helpers";
 import { BATTLE_SIZES, canAddDetachment } from "./listRoster.helpers";
 import { filterPointsTiersForArmy, getSelectablePointsTiers } from "./listPoints.helpers";
@@ -619,6 +619,20 @@ export const getImportAttachments = (units, cards, army = {}) => {
   });
 
   return attachments;
+};
+
+export const getUnattachedLeaderNames = (units, cards, army = {}) => {
+  const list = Array.isArray(units) ? units : [];
+  const attachments = getImportAttachments(list, cards, army);
+  const stated = new Set(list.flatMap((unit) => (unit?.leaders || []).map((ref) => ref?.id)));
+  return list
+    .filter((unit, index) => stated.has(unit?.id) && attachments[index] == null && isAttachableLeader(cards?.[index]))
+    .map((unit) => unit.originalName);
+};
+
+export const describeUnattachedLeaders = (names) => {
+  if (!names?.length) return "";
+  return `Imported without an attachment: ${names.join(", ")}`;
 };
 
 /**
