@@ -130,7 +130,7 @@ export const MobileListProvider = (props) => {
     setSelectedCloudCategoryId(null);
   };
 
-  const addDatacard = (datacard, points, enhancement, isWarlord) => {
+  const addDatacard = (datacard, points, enhancement, isWarlord, options = {}) => {
     if (!datacard) return;
     const category = lists[selectedList];
     if (!category) return;
@@ -142,6 +142,7 @@ export const MobileListProvider = (props) => {
         unitSize: points,
         selectedEnhancement: enhancement,
         isWarlord,
+        ...(options.attachedTo ? { attachedTo: options.attachedTo } : {}),
         uuid: uuidv4(),
         isCustom: true,
       },

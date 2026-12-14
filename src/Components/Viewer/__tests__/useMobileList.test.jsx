@@ -139,6 +139,19 @@ describe("useMobileList", () => {
       expect(updatedCat.cards[0]).not.toHaveProperty("roleKey");
     });
 
+    it("stores the attachment when one is passed", () => {
+      mockCategories = [{ uuid: "cat-1", name: "Test", type: "list", dataSource: "40k-10e", cards: [] }];
+
+      const { result } = renderHook(() => useMobileList(), { wrapper });
+
+      act(() => {
+        result.current.addDatacard({ name: "Captain" }, { cost: 90 }, null, false, { attachedTo: "squad-1" });
+      });
+
+      const [updatedCat] = mockUpdateCategory.mock.calls[0];
+      expect(updatedCat.cards[0].attachedTo).toBe("squad-1");
+    });
+
     it("should not call updateCategory when no datacard is provided", () => {
       mockCategories = [{ uuid: "cat-1", name: "Test", type: "list", dataSource: "40k-10e", cards: [] }];
 

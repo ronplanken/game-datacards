@@ -204,4 +204,67 @@ describe("ListAdd", () => {
       false,
     );
   });
+
+  describe("attach to unit", () => {
+    const squad = { uuid: "squad-1", name: "Intercessor Squad", source: "40k-11e", points: [{ models: 5, cost: 80 }] };
+    const leader = {
+      name: "Lieutenant",
+      id: "unit-9",
+      faction_id: "faction-1",
+      source: "40k-11e",
+      keywords: ["Character"],
+      factions: ["Adeptus Astartes"],
+      points: [{ models: 1, cost: 65 }],
+      attachesTo: [{ type: "leader", target: "Intercessor Squad", targetType: "datasheet" }],
+    };
+    const support = {
+      ...leader,
+      name: "Apothecary",
+      id: "unit-10",
+      attachesTo: [{ ...leader.attachesTo[0], type: "support" }],
+    };
+
+    it("hides the section while the list has no unit to attach to", () => {
+      activeCard = leader;
+      render(<ListAdd isVisible={true} setIsVisible={vi.fn()} />);
+      expect(screen.queryByText("Attach to unit")).not.toBeInTheDocument();
+    });
+
+    it("hides the section for a unit that cannot attach", () => {
+      lists = [{ cards: [squad] }];
+      activeCard = { ...leader, attachesTo: undefined };
+      render(<ListAdd isVisible={true} setIsVisible={vi.fn()} />);
+      expect(screen.queryByText("Attach to unit")).not.toBeInTheDocument();
+    });
+
+    it("adds a leader attached to the chosen unit", () => {
+      lists = [{ cards: [squad] }];
+      activeCard = leader;
+      render(<ListAdd isVisible={true} setIsVisible={vi.fn()} />);
+      expect(screen.getByText("Attach to unit")).toBeInTheDocument();
+      expect(screen.getByText("Not attached")).toBeInTheDocument();
+      fireEvent.click(screen.getByText("Intercessor Squad").closest("button"));
+      fireEvent.click(screen.getByText("Add to List"));
+      expect(addDatacard).toHaveBeenCalledWith(leader, leader.points[0], undefined, false, { attachedTo: "squad-1" });
+    });
+
+    it("adds a leader without an attachment when none is chosen", () => {
+      lists = [{ cards: [squad] }];
+      activeCard = leader;
+      render(<ListAdd isVisible={true} setIsVisible={vi.fn()} />);
+      fireEvent.click(screen.getByText("Add to List"));
+      expect(addDatacard).toHaveBeenCalledWith(leader, leader.points[0], undefined, false);
+    });
+
+    it("marks the attachment as required for a support unit", () => {
+      lists = [{ cards: [squad] }];
+      activeCard = support;
+      render(<ListAdd isVisible={true} setIsVisible={vi.fn()} />);
+      expect(screen.getByText("Attach to unit (required)")).toBeInTheDocument();
+      expect(screen.getByText("This Support unit must be attached to a unit.")).toBeInTheDocument();
+      expect(screen.queryByText("Not attached")).not.toBeInTheDocument();
+      fireEvent.click(screen.getByText("Intercessor Squad").closest("button"));
+      expect(screen.queryByText("This Support unit must be attached to a unit.")).not.toBeInTheDocument();
+    });
+  });
 });

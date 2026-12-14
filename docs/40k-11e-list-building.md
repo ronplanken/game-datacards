@@ -166,9 +166,10 @@ them, and the per-unit picker's detachment otherwise. With several detachments,
 blocks when any of them matches.
 
 On mobile the attachment is chosen in `ListEditCard` ("Configure <unit>"). The
-list overview opens it from the edit button on every configured unit, and from
-the "Set" button on a unit that has no size yet. `ListAdd` has no attachment
-section, so a unit is added first and attached afterwards.
+list overview opens it from the configure button on every configured unit, and
+from the "Set" button on a unit that has no size yet. `ListAdd` shows the same
+"Attach to unit" section when the list already holds an eligible squad, and
+passes the choice to `addDatacard(..., { attachedTo })`.
 
 Some enhancements add targets to their bearer, such as Murdermind, whose card
 lists SUPPORT: Skorpekh, Lokhust, Ophydian and Lokhust Heavy Destroyers. The

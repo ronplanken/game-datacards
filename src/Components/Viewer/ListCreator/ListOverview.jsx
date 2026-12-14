@@ -16,7 +16,7 @@ import {
   Loader,
   RefreshCw,
   GitCompare,
-  Pencil,
+  SlidersHorizontal,
 } from "lucide-react";
 import { message } from "../../Toast/message";
 import { useNavigate, useLocation } from "react-router-dom";
@@ -237,7 +237,7 @@ const ListItem = ({ item, onNavigate, onDelete, onEdit, isAoS, allCards = [] }) 
           onClick={() => onEdit(item)}
           type="button"
           aria-label={`Configure ${item.name}`}>
-          <Pencil size={18} />
+          <SlidersHorizontal size={18} />
         </button>
       )}
       <button className="list-overview-item-delete" onClick={() => onDelete(item.uuid)}>
