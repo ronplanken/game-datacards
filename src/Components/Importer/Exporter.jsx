@@ -8,6 +8,8 @@ import { useCardStorage } from "../../Hooks/useCardStorage";
 import { useCardLanguage, useSettingsStorage } from "../../Hooks/useSettingsStorage";
 import { v4 as uuidv4 } from "uuid";
 import { buildGwAppListText } from "../../Helpers/gwAppExport.helpers";
+import { getListFactionId } from "../../Helpers/listRoster.helpers";
+import { useDataSourceStorage } from "../../Hooks/useDataSourceStorage";
 import { useUmami } from "../../Hooks/useUmami";
 import "./ImportExport.css";
 
@@ -30,6 +32,7 @@ export const Exporter = () => {
   const { activeCategory, cardStorage } = useCardStorage();
   const { settings } = useSettingsStorage();
   const language = useCardLanguage();
+  const { dataSource } = useDataSourceStorage();
   const { trackEvent } = useUmami();
 
   // Preview state
@@ -113,8 +116,10 @@ export const Exporter = () => {
     if (!activeCategory) return "";
 
     const allCards = getAllCategoryCards(activeCategory, cardStorage.categories);
-    return buildGwAppListText(activeCategory, allCards, language);
-  }, [activeCategory, cardStorage.categories, language]);
+    const factionId = getListFactionId({ ...activeCategory, cards: allCards });
+    const factionName = dataSource?.data?.find((faction) => faction.id === factionId)?.name;
+    return buildGwAppListText(activeCategory, allCards, { language, factionName });
+  }, [activeCategory, cardStorage.categories, language, dataSource]);
 
   const handleCopyGwApp = () => {
     if (!gwAppPreview) return;

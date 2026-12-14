@@ -254,6 +254,7 @@ export const MobileListProvider = (props) => {
   // detachments it bought with that battle size's Detachment Points.
   const createListWithCards = (name, cards, options = {}) => {
     const listName = name?.trim() || "New List";
+    const uuids = cards.map(() => uuidv4());
     importCategory({
       uuid: uuidv4(),
       name: listName,
@@ -262,12 +263,13 @@ export const MobileListProvider = (props) => {
       factionId: options.factionId || undefined,
       battleSize: options.battleSize || undefined,
       detachments: options.detachments?.length ? options.detachments : undefined,
-      cards: cards.map((cardData) => ({
+      cards: cards.map((cardData, index) => ({
         ...cardData.card,
         unitSize: cardData.points,
         selectedEnhancement: cardData.enhancement,
         isWarlord: cardData.isWarlord,
-        uuid: uuidv4(),
+        ...(uuids[cardData.attachedToIndex] ? { attachedTo: uuids[cardData.attachedToIndex] } : {}),
+        uuid: uuids[index],
         isCustom: true,
       })),
     });

@@ -332,6 +332,26 @@ describe("useMobileList", () => {
     });
   });
 
+  describe("createListWithCards", () => {
+    it("should attach a card to the card at its attachedToIndex", () => {
+      mockCategories = [{ uuid: "cat-1", name: "Default", type: "list", dataSource: "40k-11e", cards: [] }];
+
+      const { result } = renderHook(() => useMobileList(), { wrapper });
+
+      act(() => {
+        result.current.createListWithCards("Imported", [
+          { card: { name: "Captain" }, points: { models: 1, cost: 80 }, attachedToIndex: 1 },
+          { card: { name: "Intercessor Squad" }, points: { models: 5, cost: 80 } },
+        ]);
+      });
+
+      const [captain, squad] = mockImportCategory.mock.calls.at(-1)[0].cards;
+      expect(captain.attachedTo).toBe(squad.uuid);
+      expect(captain.uuid).not.toBe(squad.uuid);
+      expect(squad).not.toHaveProperty("attachedTo");
+    });
+  });
+
   describe("createList", () => {
     it("should call importCategory with a new list category", () => {
       mockCategories = [{ uuid: "cat-1", name: "Default", type: "list", dataSource: "40k-10e", cards: [] }];
