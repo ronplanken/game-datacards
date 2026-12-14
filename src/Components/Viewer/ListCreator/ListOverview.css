@@ -773,6 +773,27 @@
   color: #fff;
 }
 
+.list-overview-item-edit {
+  width: 36px;
+  height: 36px;
+  border-radius: 18px;
+  border: none;
+  background: transparent;
+  color: var(--bs-text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+  margin-right: -10px;
+}
+
+.list-overview-item-edit:active {
+  background: var(--bs-surface-hover);
+  color: var(--bs-accent);
+}
+
 .list-overview-item-delete {
   width: 36px;
   height: 36px;

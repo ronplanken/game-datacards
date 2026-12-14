@@ -16,6 +16,7 @@ import {
   Loader,
   RefreshCw,
   GitCompare,
+  SlidersHorizontal,
 } from "lucide-react";
 import { message } from "../../Toast/message";
 import { useNavigate, useLocation } from "react-router-dom";
@@ -175,6 +176,7 @@ const ListHeader = ({
 // Single list item component (local lists - with delete)
 const ListItem = ({ item, onNavigate, onDelete, onEdit, isAoS, allCards = [] }) => {
   const isUnconfigured = !item.unitSize;
+  const canEdit = !isUnconfigured && !isAoS && Array.isArray(item.points);
   // 40K rows include the enhancement and this copy's share of the datasheet
   // surcharge, so the rows add up to the list total.
   const totalCost = isAoS ? Number(item.unitSize?.cost) || 0 : getCardDisplayCost(item, allCards);
@@ -184,7 +186,9 @@ const ListItem = ({ item, onNavigate, onDelete, onEdit, isAoS, allCards = [] }) 
   // so flag them when they are not. Uses the shared (tested) helpers so stale
   // `attachedTo` handling stays in one place.
   const attachedSquadName = getAttachedSquad(item, allCards)?.name || null;
-  const hostedLeaders = getAttachedLeaders(item, allCards).map((c) => c.name);
+  const hostedUnits = getAttachedLeaders(item, allCards);
+  const hostedLeaders = hostedUnits.filter((c) => !requiresAttachment(c)).map((c) => c.name);
+  const hostedSupport = hostedUnits.filter((c) => requiresAttachment(c)).map((c) => c.name);
   const needsAttachment = requiresAttachment(item) && !attachedSquadName;
 
   return (
@@ -208,6 +212,9 @@ const ListItem = ({ item, onNavigate, onDelete, onEdit, isAoS, allCards = [] }) 
         {hostedLeaders.length > 0 && (
           <div className="list-overview-item-attachment">Led by {hostedLeaders.join(", ")}</div>
         )}
+        {hostedSupport.length > 0 && (
+          <div className="list-overview-item-attachment">Supported by {hostedSupport.join(", ")}</div>
+        )}
         {needsAttachment && (
           <div className="list-overview-item-attachment list-overview-item-attachment--warning">
             Must be attached to a unit
@@ -223,6 +230,15 @@ const ListItem = ({ item, onNavigate, onDelete, onEdit, isAoS, allCards = [] }) 
           {!isAoS && item.unitSize?.models > 1 ? `${item.unitSize.models}x ` : ""}
           {totalCost} pts
         </div>
+      )}
+      {canEdit && (
+        <button
+          className="list-overview-item-edit"
+          onClick={() => onEdit(item)}
+          type="button"
+          aria-label={`Configure ${item.name}`}>
+          <SlidersHorizontal size={18} />
+        </button>
       )}
       <button className="list-overview-item-delete" onClick={() => onDelete(item.uuid)}>
         <Trash2 size={18} />

@@ -203,7 +203,8 @@ export const ListEditCard = ({ isVisible, setIsVisible, card }) => {
                     className={`list-add-option ${isSamePointsTier(selectedUnitSize, point) ? "selected" : ""}`}
                     onClick={() => setSelectedUnitSize(point)}>
                     <span className="option-label">
-                      {point.models} models{point.keyword ? ` (${localize(point.keyword, settings.language)})` : ""}
+                      {point.models} {point.models > 1 ? "models" : "model"}
+                      {point.keyword ? ` (${localize(point.keyword, settings.language)})` : ""}
                       {restrictionLabel && <span className="option-sublabel">{restrictionLabel}</span>}
                     </span>
                     <span className="option-value">{point.cost} pts</span>

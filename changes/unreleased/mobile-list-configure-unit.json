@@ -1,0 +1,5 @@
+{
+  "title": "Configure and attach units in mobile lists",
+  "body": "Each unit in a mobile list now has a configure button to change its size or enhancement. In 11th edition lists you can attach a leader or support unit there, or right away when adding it.",
+  "severity": "info"
+}
