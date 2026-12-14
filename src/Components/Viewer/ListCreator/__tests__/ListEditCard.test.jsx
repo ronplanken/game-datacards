@@ -127,4 +127,9 @@ describe("ListEditCard", () => {
 
     expect(screen.getByText("Chosen")).toBeInTheDocument();
   });
+
+  it("labels a single-model size in the singular", () => {
+    render(<ListEditCard isVisible={true} setIsVisible={vi.fn()} card={abaddon} />);
+    expect(screen.getByText("1 model")).toBeInTheDocument();
+  });
 });

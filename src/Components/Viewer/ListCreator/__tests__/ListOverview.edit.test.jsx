@@ -93,6 +93,32 @@ const setList = (cards, dataSource = "40k-11e") => {
   };
 };
 
+const dialogus = {
+  uuid: "dialogus",
+  name: "Dialogus",
+  source: "40k-11e",
+  keywords: ["Character"],
+  points: [{ models: 1, cost: 30, active: true }],
+  unitSize: { models: 1, cost: 30, active: true },
+  attachesTo: [{ type: "support", target: "Intercessor Squad", targetType: "datasheet" }],
+};
+
+describe("ListOverview - attached units on a squad", () => {
+  it("names leaders and support units separately", () => {
+    setList([{ ...captain, attachedTo: "squad" }, { ...dialogus, attachedTo: "squad" }, squad]);
+    render(<ListOverview isVisible={true} setIsVisible={vi.fn()} />);
+    expect(screen.getByText("Led by Captain")).toBeInTheDocument();
+    expect(screen.getByText("Supported by Dialogus")).toBeInTheDocument();
+  });
+
+  it("does not call a support unit a leader", () => {
+    setList([{ ...dialogus, attachedTo: "squad" }, squad]);
+    render(<ListOverview isVisible={true} setIsVisible={vi.fn()} />);
+    expect(screen.getByText("Supported by Dialogus")).toBeInTheDocument();
+    expect(screen.queryByText(/Led by/)).not.toBeInTheDocument();
+  });
+});
+
 describe("ListOverview - configure a unit already in the list", () => {
   beforeEach(() => {
     mocks.editCard.mockClear();

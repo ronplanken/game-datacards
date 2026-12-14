@@ -186,7 +186,9 @@ const ListItem = ({ item, onNavigate, onDelete, onEdit, isAoS, allCards = [] }) 
   // so flag them when they are not. Uses the shared (tested) helpers so stale
   // `attachedTo` handling stays in one place.
   const attachedSquadName = getAttachedSquad(item, allCards)?.name || null;
-  const hostedLeaders = getAttachedLeaders(item, allCards).map((c) => c.name);
+  const hostedUnits = getAttachedLeaders(item, allCards);
+  const hostedLeaders = hostedUnits.filter((c) => !requiresAttachment(c)).map((c) => c.name);
+  const hostedSupport = hostedUnits.filter((c) => requiresAttachment(c)).map((c) => c.name);
   const needsAttachment = requiresAttachment(item) && !attachedSquadName;
 
   return (
@@ -209,6 +211,9 @@ const ListItem = ({ item, onNavigate, onDelete, onEdit, isAoS, allCards = [] }) 
         {attachedSquadName && <div className="list-overview-item-attachment">Attached to {attachedSquadName}</div>}
         {hostedLeaders.length > 0 && (
           <div className="list-overview-item-attachment">Led by {hostedLeaders.join(", ")}</div>
+        )}
+        {hostedSupport.length > 0 && (
+          <div className="list-overview-item-attachment">Supported by {hostedSupport.join(", ")}</div>
         )}
         {needsAttachment && (
           <div className="list-overview-item-attachment list-overview-item-attachment--warning">

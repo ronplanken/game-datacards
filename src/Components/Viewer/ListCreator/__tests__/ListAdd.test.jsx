@@ -99,6 +99,7 @@ describe("ListAdd", () => {
     render(<ListAdd isVisible={true} setIsVisible={vi.fn()} />);
     expect(screen.getByText("Add Captain")).toBeInTheDocument();
     expect(screen.getByText("Artificer Armour")).toBeInTheDocument();
+    expect(screen.getByText("1 model")).toBeInTheDocument();
   });
 
   it("keeps the detachment picker when the current detachment has no enhancement for the unit", () => {
