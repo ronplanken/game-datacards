@@ -1,6 +1,9 @@
-export const Printer = ({ faction, size, children, style }) => {
+import { forwardRef } from "react";
+
+export const Printer = forwardRef(({ children, style }, ref) => {
   return (
     <div
+      ref={ref}
       style={{
         ...style,
       }}
@@ -8,4 +11,6 @@ export const Printer = ({ faction, size, children, style }) => {
       {children}
     </div>
   );
-};
+});
+
+Printer.displayName = "Printer";
