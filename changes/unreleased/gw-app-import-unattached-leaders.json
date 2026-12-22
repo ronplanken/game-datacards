@@ -1,5 +1,0 @@
-{
-  "title": "Import names leaders it could not attach",
-  "body": "After a 40K list import you now see which leaders were imported without their unit. This happens when the datasheet does not allow that attachment.",
-  "severity": "info"
-}
