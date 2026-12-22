@@ -334,5 +334,12 @@
     "body": "Your printer now gets the page size from the print settings. New print setups scale cards to fit the page, and you see a warning when cards would be cut off.",
     "severity": "info",
     "timestamp": 1797951069
+  },
+  {
+    "version": "3.13.21",
+    "title": "Print settings scroll on their own",
+    "body": "The settings on the print and image export pages now scroll separately. Your cards stay in place, and the Print and Download buttons stay in view.",
+    "severity": "info",
+    "timestamp": 1797957857
   }
 ]
