@@ -15,7 +15,6 @@ export const PrintCheckDialog = ({ isOpen, plan, paper, showRuler, onToggleRuler
         Open print dialog
       </Button>,
     ]}>
-    <p>The sheet size and margins are already set. Your browser does not let a website set the rest.</p>
     <dl className="print-checks">
       <dt>Paper</dt>
       <dd>
@@ -23,6 +22,10 @@ export const PrintCheckDialog = ({ isOpen, plan, paper, showRuler, onToggleRuler
       </dd>
       <dt>Scale</dt>
       <dd>100%, no fit to page</dd>
+      <dt>Margins</dt>
+      <dd>None</dd>
+      <dt>Headers and footers</dt>
+      <dd>Off</dd>
       <dt>Two sides</dt>
       <dd>{plan.flipEdge ? `On, flip on the ${plan.flipEdge} edge` : "Off"}</dd>
       <dt>Background graphics</dt>

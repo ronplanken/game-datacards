@@ -196,6 +196,7 @@ describe("Print", () => {
     fireEvent.click(screen.getByRole("button", { name: "Print" }));
     expect(window.print).not.toHaveBeenCalled();
     expect(screen.getByText("On, flip on the long edge")).toBeTruthy();
+    expect(screen.getByText("Margins").nextSibling.textContent).toBe("None");
     fireEvent.click(screen.getByLabelText(/100 mm ruler/));
     expect(document.querySelectorAll(".print-ruler")).toHaveLength(1);
     fireEvent.click(screen.getByText("Open print dialog"));
