@@ -26,7 +26,7 @@ describe("Desktop WhatsNewWizard v3.14.0", () => {
   it("shows the screenshot and where to find the page", () => {
     render(<StepPrintPage />);
     expect(screen.getByRole("img").getAttribute("src")).toMatch(/print-page-desktop/);
-    expect(screen.getByText("Where to find it")).toBeTruthy();
+    expect(screen.getByText(/printer icon above your card list/)).toBeTruthy();
   });
 
   it("draws a sheet for every preset", () => {

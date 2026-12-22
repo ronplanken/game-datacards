@@ -228,6 +228,13 @@
   border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
+.mwnw-features-text {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.7);
+}
+
 /* Print presets */
 .mwnw-presets {
   display: grid;

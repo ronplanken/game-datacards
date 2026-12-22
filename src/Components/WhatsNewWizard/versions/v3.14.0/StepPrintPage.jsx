@@ -1,5 +1,5 @@
 import React from "react";
-import { Eye, FlipHorizontal2, Printer, Ruler } from "lucide-react";
+import { Printer } from "lucide-react";
 import { PresetSketch } from "../../../Print/PresetSketch";
 import screenshot from "../../../../Images/whatsnew/print-page-desktop.png";
 
@@ -21,12 +21,12 @@ export const StepPrintPage = () => (
       </div>
     </div>
     <p className="wnw-feature-description">
-      We rebuilt printing from scratch. Pick a card size and we lay out your cards on the page for you.
+      We rebuilt the print page so you can see your sheets before you print them. You choose which cards to print and
+      how many copies you want on the left, and the sheets in the middle update as you change the settings.
     </p>
 
     <figure className="wnw-screenshot">
       <img src={screenshot} alt="The print page with the card list, a preview of the sheet and the settings" />
-      <figcaption>Cards on the left, your sheets in the middle, settings on the right</figcaption>
     </figure>
 
     <h3 className="wnw-presets-title">Start from a ready-made size</h3>
@@ -40,51 +40,15 @@ export const StepPrintPage = () => (
       ))}
     </div>
 
-    <div className="wnw-feature-highlights">
-      <div className="wnw-highlight-item">
-        <div className="wnw-highlight-dot" />
-        <div>
-          <strong>
-            <Eye size={14} style={{ verticalAlign: -2, marginRight: 6 }} />
-            See it before you print
-          </strong>
-          <p>You can look through every sheet first. Choose which cards to include and how many copies you need.</p>
-        </div>
-      </div>
-      <div className="wnw-highlight-item">
-        <div className="wnw-highlight-dot" />
-        <div>
-          <strong>
-            <Ruler size={14} style={{ verticalAlign: -2, marginRight: 6 }} />
-            Real sizes
-          </strong>
-          <p>Set card sizes in millimeters. Pick one of nine paper sizes or enter your own.</p>
-        </div>
-      </div>
-      <div className="wnw-highlight-item">
-        <div className="wnw-highlight-dot" />
-        <div>
-          <strong>
-            <FlipHorizontal2 size={14} style={{ verticalAlign: -2, marginRight: 6 }} />
-            Front and back
-          </strong>
-          <p>
-            Print on both sides of the paper, or print front and back on one side and fold the card. Cutting marks show
-            you where to cut.
-          </p>
-        </div>
-      </div>
-      <div className="wnw-highlight-item">
-        <div className="wnw-highlight-dot" />
-        <div>
-          <strong>
-            <Printer size={14} style={{ verticalAlign: -2, marginRight: 6 }} />
-            Where to find it
-          </strong>
-          <p>Select a category or list and click the printer icon above your card list.</p>
-        </div>
-      </div>
-    </div>
+    <p className="wnw-feature-description">
+      These four sizes are a starting point. You can also enter your own card size in millimeters, which helps if you
+      use a different sleeve, and choose from nine paper sizes or fill in the size of your own paper. If your cards have
+      a back, you can print on both sides of the paper, or print the front and back on one side and fold the card after
+      you cut it out.
+    </p>
+    <p className="wnw-feature-description">
+      To open the print page, select a category or list and click the printer icon above your card list.
+    </p>
   </div>
 );
 
