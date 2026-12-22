@@ -1,5 +1,7 @@
 import { PAPER_SIZES } from "../../Helpers/printSheets.helpers";
 
+export const ALIGN_RANGE = 10;
+
 export const GROUP_LABELS = {
   unit: "Units",
   stratagem: "Stratagems",
@@ -68,3 +70,6 @@ export const describePaper = (paper) =>
 
 export const describeSheets = (plan, paper) =>
   `${plan.sheets.length} ${plan.sheets.length === 1 ? "sheet" : "sheets"} of ${describePaper(paper)}, ${plan.orientation}`;
+
+export const describeOffset = ({ x, y }) =>
+  x || y ? `Backs are moved ${x.toFixed(1)} mm horizontally and ${y.toFixed(1)} mm vertically.` : "";

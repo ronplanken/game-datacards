@@ -62,6 +62,7 @@ export const DEFAULT_PRINT_JOB = {
   cutting: "marks",
   pdfDpi: 300,
   pdfPages: "sheets",
+  backOffsets: {},
   sizes: PRINT_PRESETS.official.sizes,
 };
 
@@ -252,9 +253,18 @@ const foldCell = (cell) => {
   };
 };
 
-const mirrorCell = (cell, page) => {
+export const NO_OFFSET = { x: 0, y: 0 };
+
+export const getBackOffset = (job, orientation) => ({ ...NO_OFFSET, ...job.backOffsets?.[orientation] });
+
+const mirrorCell = (cell, page, offset) => {
   const { x, y, width, height, grid } = cell;
-  return toSlot(cell, "back", { x: page.width - x - width, y, width, height }, grid.rotated ? 270 : 0);
+  return toSlot(
+    cell,
+    "back",
+    { x: page.width - x - width + offset.x, y: y + offset.y, width, height },
+    grid.rotated ? 270 : 0,
+  );
 };
 
 const buildSheet = (sheet, page, settings) => {
@@ -272,7 +282,9 @@ const buildSheet = (sheet, page, settings) => {
     ],
     back:
       settings.sides === "duplex"
-        ? cells.filter((cell) => cell.item.hasBack).map((cell) => mirrorCell(cell, page))
+        ? cells
+            .filter((cell) => cell.item.hasBack)
+            .map((cell) => mirrorCell(cell, page, getBackOffset(settings, page.orientation)))
         : [],
     cutBoxes: cells.map(({ x, y, width, height }) => ({ x, y, width, height })),
     foldLines: folds.map((fold) => fold.foldLine),

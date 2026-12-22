@@ -170,6 +170,18 @@ describe("two-sided printing", () => {
     });
   });
 
+  it("moves only the backs by the offset of the page orientation", () => {
+    const base = { sides: "duplex", orientation: "portrait" };
+    const plain = planPrintJob(army, base);
+    const moved = planPrintJob(army, { ...base, backOffsets: { portrait: { x: 1.5, y: -2 } } });
+    const other = planPrintJob(army, { ...base, backOffsets: { landscape: { x: 1.5, y: -2 } } });
+    const slot = plain.sheets[0].back[0];
+    expect(moved.sheets[0].back[0].x).toBeCloseTo(slot.x + 1.5);
+    expect(moved.sheets[0].back[0].y).toBeCloseTo(slot.y - 2);
+    expect(moved.sheets[0].front).toEqual(plain.sheets[0].front);
+    expect(other).toEqual(plain);
+  });
+
   it("names the edge to flip on", () => {
     expect(planPrintJob(army, { sides: "duplex", orientation: "portrait" }).flipEdge).toBe("long");
     expect(planPrintJob(army, { sides: "duplex", orientation: "landscape" }).flipEdge).toBe("short");

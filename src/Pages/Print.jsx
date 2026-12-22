@@ -8,7 +8,9 @@ import "../Components/Print/PrintPage.css";
 
 import { AppHeader } from "../Components/AppHeader";
 import { resolveCardType } from "../Components/Custom/CustomCardDisplay";
+import { AlignmentSheets } from "../Components/Print/AlignmentSheets";
 import { CardMeasurer } from "../Components/Print/CardMeasurer";
+import { PrintAlignDialog } from "../Components/Print/PrintAlignDialog";
 import { PrintCardPicker } from "../Components/Print/PrintCardPicker";
 import { PrintCheckDialog } from "../Components/Print/PrintCheckDialog";
 import { PrintFitNotice } from "../Components/Print/PrintFitNotice";
@@ -20,7 +22,7 @@ import { describeSheets } from "../Components/Print/printLabels";
 import { canShareFiles, downloadFile, shareFile } from "../Helpers/files.helpers";
 import { buildPageRule, getCategoryCards, getPrintSides, hasPrintableBack } from "../Helpers/printCards.helpers";
 import { buildPdfPages, getDefaultPdfName } from "../Helpers/printPdf.helpers";
-import { fitSize, getPrintGroup, planPrintJob } from "../Helpers/printSheets.helpers";
+import { fitSize, getBackOffset, getPrintGroup, planPrintJob } from "../Helpers/printSheets.helpers";
 import { useCardMeasurements } from "../Hooks/useCardMeasurements";
 import { useCardStorage } from "../Hooks/useCardStorage";
 import { useDataSourceStorage } from "../Hooks/useDataSourceStorage";
@@ -47,6 +49,8 @@ const PrintPage = ({ category, cards }) => {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [showRuler, setShowRuler] = useState(false);
   const [isPdfOpen, setIsPdfOpen] = useState(false);
+  const [isAlignOpen, setIsAlignOpen] = useState(false);
+  const [isTestSheet, setIsTestSheet] = useState(false);
   const sheetsRef = useRef(null);
   const pdf = usePrintPdf(sheetsRef);
   const [canShare] = useState(canShareFiles);
@@ -122,6 +126,23 @@ const PrintPage = ({ category, cards }) => {
     window.print();
   };
 
+  useEffect(() => {
+    const stop = () => setIsTestSheet(false);
+    window.addEventListener("afterprint", stop);
+    return () => window.removeEventListener("afterprint", stop);
+  }, []);
+
+  const printTestSheet = () => {
+    flushSync(() => setIsTestSheet(true));
+    trackEvent("print-align-test");
+    window.print();
+  };
+
+  const saveOffset = (offset) => {
+    updateJob({ backOffsets: { ...job.backOffsets, [plan.orientation]: offset } });
+    setIsAlignOpen(false);
+  };
+
   const pdfPages = useMemo(
     () => (isPdfOpen && plan.sheets.length ? buildPdfPages(plan, job) : []),
     [isPdfOpen, plan, job],
@@ -147,7 +168,7 @@ const PrintPage = ({ category, cards }) => {
   const hasSheets = plan.sheets.length > 0;
 
   return (
-    <div className="print-page-root">
+    <div className={`print-page-root${isTestSheet ? " print-page-test" : ""}`}>
       <style>{buildPageRule(plan)}</style>
       <AppHeader pageTitle="Print" showNav={false} showActions={false} className="no-print" />
       <CardMeasurer entries={entries} register={register} />
@@ -198,6 +219,7 @@ const PrintPage = ({ category, cards }) => {
               natives={natives}
               hasBacks={items.some(({ hasBack }) => hasBack)}
               collapsible={isNarrow}
+              onAlign={() => setIsAlignOpen(true)}
             />
           </div>
           <div className="print-panel-footer">
@@ -213,6 +235,16 @@ const PrintPage = ({ category, cards }) => {
           </div>
         </aside>
       </main>
+      {isAlignOpen && <AlignmentSheets page={{ width: plan.width, height: plan.height }} />}
+      <PrintAlignDialog
+        isOpen={isAlignOpen}
+        offset={getBackOffset(job, plan.orientation)}
+        orientation={plan.orientation}
+        flipEdge={plan.flipEdge}
+        onPrint={printTestSheet}
+        onSave={saveOffset}
+        onClose={() => setIsAlignOpen(false)}
+      />
       <PrintCheckDialog
         isOpen={isDialogOpen}
         plan={plan}

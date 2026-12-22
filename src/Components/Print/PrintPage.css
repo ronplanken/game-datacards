@@ -556,7 +556,108 @@ html[data-theme="dark"] .print-tree-name svg [fill="black"] {
   font-size: 3px;
 }
 
+.print-align {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.print-align p {
+  margin: 0;
+}
+
+.print-align-values {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px;
+}
+
+.print-align-values > svg {
+  flex: none;
+  width: 176px;
+  height: 176px;
+  background: #fff;
+  border: 1px solid var(--gdc-border);
+  border-radius: 6px;
+}
+
+.print-align-values > div {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.print-offset > span {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 13px;
+  color: var(--gdc-text-secondary);
+}
+
+.print-offset > div {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--gdc-border-strong);
+  border-radius: 6px;
+}
+
+.print-offset button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 40px;
+  padding: 0;
+  color: var(--gdc-text);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.print-offset button:disabled {
+  color: var(--gdc-text-disabled);
+  cursor: not-allowed;
+}
+
+.print-offset output {
+  min-width: 72px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.print-align-scale path {
+  fill: none;
+  stroke: #d4380d;
+  stroke-width: 0.2;
+}
+
+.print-align-scale text {
+  fill: #d4380d;
+  font-size: 2.2px;
+}
+
+path.print-align-cross {
+  fill: none;
+  stroke: #111;
+  stroke-width: 0.3;
+}
+
+.print-align-title {
+  fill: #111;
+  font-size: 6px;
+}
+
+.print-align-text {
+  fill: #111;
+  font-size: 4px;
+}
+
 @media screen {
+  .print-align-sheets {
+    display: none;
+  }
+
   .print-measurer {
     position: fixed;
     top: 0;
@@ -791,6 +892,11 @@ html[data-theme="dark"] .print-tree-name svg [fill="black"] {
 
   .ant-modal-root {
     display: none !important;
+  }
+
+  .print-page-root:not(.print-page-test) .print-align-sheets,
+  .print-page-test .print-layout {
+    display: none;
   }
 
   .print-sheet {
