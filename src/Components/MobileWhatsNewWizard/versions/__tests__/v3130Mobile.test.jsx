@@ -3,7 +3,6 @@ import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { StepCompareDatasource } from "../v3.13.0/StepCompareDatasource";
 import { MOBILE_VERSION_CONFIG } from "../v3.13.0";
-import { MOBILE_VERSION_REGISTRY } from "../index";
 
 describe("Mobile WhatsNewWizard v3.13.0 config", () => {
   it("has version 3.13.0", () => {
@@ -25,10 +24,6 @@ describe("Mobile WhatsNewWizard v3.13.0 config", () => {
     const flagged = MOBILE_VERSION_CONFIG.steps.filter((s) => s.isThankYou);
     expect(flagged).toHaveLength(1);
     expect(flagged[0]).toBe(MOBILE_VERSION_CONFIG.steps[MOBILE_VERSION_CONFIG.steps.length - 1]);
-  });
-
-  it("is the latest mobile version", () => {
-    expect(MOBILE_VERSION_REGISTRY[MOBILE_VERSION_REGISTRY.length - 1].version).toBe("3.13.0");
   });
 });
 

@@ -31,6 +31,7 @@ uses it. The PDF export does not exist yet.
 - [Two-sided and fold over](#two-sided-and-fold-over)
 - [Older settings](#older-settings)
 - [The print page](#the-print-page)
+- [What's New](#whats-new)
 
 ## Input
 
@@ -119,3 +120,11 @@ were never changed become the new defaults.
 - On screens under 768 px the setting to show front and back as one card is ignored,
   because the mobile viewer always turns it on.
 - The side that is saved on a card (`print_side`) is not used. The Sides setting decides.
+
+## What's New
+
+What's New 3.14.0 has a desktop step (`WhatsNewWizard/versions/v3.14.0/`) and a
+mobile step (`MobileWhatsNewWizard/versions/v3.14.0/`), each with a screenshot in
+`src/Images/whatsnew/`. `PresetSketch` draws the first sheet of every preset with
+`planPrintJob`, so the drawings follow the presets. The steps show once the app version is
+3.14.0 or higher.
