@@ -1,3 +1,4 @@
+import { Button } from "antd";
 import {
   MAX_SCALE,
   MIN_SCALE,
@@ -7,7 +8,7 @@ import {
   getSizeOptions,
   parseSizeKey,
 } from "../../Helpers/printCards.helpers";
-import { PAPER_SIZES, PRINT_GROUPS, PRINT_PRESETS } from "../../Helpers/printSheets.helpers";
+import { PAPER_SIZES, PRINT_GROUPS, PRINT_PRESETS, getBackOffset } from "../../Helpers/printSheets.helpers";
 import { ChoiceButtons, NumberField, SelectField } from "./PrintFields";
 import { PrintSection } from "./PrintSection";
 import {
@@ -20,6 +21,7 @@ import {
   PRESET_DETAILS,
   SHORT_GROUP_LABELS,
   SIDE_OPTIONS,
+  describeOffset,
   describePaper,
   findLabel,
 } from "./printLabels";
@@ -149,8 +151,9 @@ const CardSizeFields = ({ group, native, size, sheets, onChange }) => {
   );
 };
 
-export const PrintSettingsPanel = ({ job, updateJob, plan, natives, hasBacks, collapsible }) => {
+export const PrintSettingsPanel = ({ job, updateJob, plan, natives, hasBacks, collapsible, onAlign }) => {
   const groups = PRINT_GROUPS.filter((group) => natives[group]);
+  const offset = getBackOffset(job, plan.orientation);
   const setSize = (group, size) => updateJob({ sizes: { ...job.sizes, [group]: size } });
   const firstSize =
     groups[0] && getSizeOptions(natives[groups[0]]).find(({ value }) => value === getSizeKey(job.sizes[groups[0]]));
@@ -243,6 +246,12 @@ export const PrintSettingsPanel = ({ job, updateJob, plan, natives, hasBacks, co
           onChange={(sides) => updateJob({ sides })}
         />
         <p className="print-help">{getSideHelp(job.sides, plan.flipEdge, hasBacks)}</p>
+        {job.sides === "duplex" && hasBacks && (
+          <>
+            {describeOffset(offset) && <p className="print-help">{describeOffset(offset)}</p>}
+            <Button onClick={onAlign}>Align front and back</Button>
+          </>
+        )}
       </PrintSection>
 
       <PrintSection

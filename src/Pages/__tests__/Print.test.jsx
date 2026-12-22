@@ -215,6 +215,38 @@ describe("Print", () => {
     expect(window.print).toHaveBeenCalledTimes(1);
   });
 
+  describe("alignment", () => {
+    const align = () => fireEvent.click(screen.getByRole("button", { name: "Align front and back" }));
+
+    it("is only offered for two-sided printing", () => {
+      renderPrint({ printJob: { sides: "fold" } });
+      expect(screen.queryByRole("button", { name: "Align front and back" })).toBeNull();
+    });
+
+    it("prints a test sheet without the cards and goes back to the cards", () => {
+      const { container } = renderPrint({ printJob: { sides: "duplex" } });
+      expect(container.querySelector(".print-align-sheets")).toBeNull();
+      align();
+      fireEvent.click(screen.getByRole("button", { name: "Print test sheet" }));
+      expect(window.print).toHaveBeenCalledTimes(1);
+      expect(container.querySelectorAll(".print-page-test .print-align-sheet")).toHaveLength(2);
+      fireEvent(window, new Event("afterprint"));
+      expect(container.querySelector(".print-page-test")).toBeNull();
+    });
+
+    it("saves the correction for this orientation", () => {
+      renderPrint({ printJob: { sides: "duplex", backOffsets: { landscape: { x: 3, y: 0 } } } });
+      align();
+      fireEvent.click(screen.getByLabelText("Horizontal, higher"));
+      fireEvent.click(screen.getByLabelText("Horizontal, higher"));
+      fireEvent.click(screen.getByLabelText("Vertical, lower"));
+      expect(currentSettings.printJob.backOffsets.portrait).toBeUndefined();
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+      expect(currentSettings.printJob.backOffsets).toEqual({ landscape: { x: 3, y: 0 }, portrait: { x: 1, y: -0.5 } });
+      expect(screen.getByText("Backs are moved 1.0 mm horizontally and -0.5 mm vertically.")).toBeTruthy();
+    });
+  });
+
   describe("PDF", () => {
     const blob = new Blob(["pdf"]);
     const openDialog = () => fireEvent.click(screen.getByRole("button", { name: "Download PDF" }));

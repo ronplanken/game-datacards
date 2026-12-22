@@ -60,6 +60,7 @@ Missing settings come from `DEFAULT_PRINT_JOB`.
 | `alignX`, `alignY` | `left`, `center` or `right`, and `top`, `center` or `bottom`. Position of the cards inside the margins. Empty rows and columns do not count. |
 | `sides` | `front`, `back`, `duplex` or `fold` |
 | `backgrounds`, `cutting` | Colour variant and cutting help. Not used by the layout, only by the drawing. |
+| `backOffsets` | Correction in millimetres for the backs of `duplex` sheets, per page orientation: `{ portrait: { x, y }, landscape: { x, y } }` |
 | `sizes` | One size per group: `fixedSize({ width, height })`, `fitSize(perSheet)` or `scaleSize(percent)`. 100% is the size on screen. |
 
 `PRINT_PRESETS` holds ready-made `sizes`.
@@ -93,6 +94,18 @@ millimetres per native pixel.
 
 `duplex` mirrors the columns on the back. This matches a flip on the long edge
 in portrait and on the short edge in landscape, which `flipEdge` reports.
+
+### Alignment
+
+Some printers put the back of a sheet a little off. `AlignmentSheets` prints a cross on the
+front and a millimetre scale on the back, both in the middle of the page and without the
+correction. Against a light, the cross shows where the middle of the front is on the scale of
+the back. Those two numbers are the correction, so backs move by exactly that amount. The
+correction is stored per orientation, because a printer turns landscape pages and the error
+turns with them. It also applies to the sheets in the PDF, and has no effect on one card per
+page.
+
+### Fold over
 
 `fold` prints front and back on the same side, with the back upside down below
 the front. The user cuts the card out, folds it and glues it.
