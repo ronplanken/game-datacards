@@ -327,5 +327,12 @@
     "body": "After a 40K list import you now see which leaders were imported without their unit. This happens when the datasheet does not allow that attachment.",
     "severity": "info",
     "timestamp": 1797936598
+  },
+  {
+    "version": "3.13.20",
+    "title": "Printing uses the page size you choose",
+    "body": "Your printer now gets the page size from the print settings. New print setups scale cards to fit the page, and you see a warning when cards would be cut off.",
+    "severity": "info",
+    "timestamp": 1797951069
   }
 ]
