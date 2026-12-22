@@ -131,12 +131,31 @@
   min-width: 0;
   height: 36px;
   box-sizing: border-box;
-  padding: 0 8px;
+  padding: 0 12px;
   font-size: 14px;
   color: var(--gdc-text);
   background: var(--gdc-bg-input);
   border: 1px solid var(--gdc-border-strong);
   border-radius: 6px;
+}
+
+.print-select {
+  position: relative;
+}
+
+.print-select select {
+  appearance: none;
+  padding-right: 36px;
+  text-overflow: ellipsis;
+}
+
+.print-select svg {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
+  color: var(--gdc-text-secondary);
+  pointer-events: none;
 }
 
 .print-field option {

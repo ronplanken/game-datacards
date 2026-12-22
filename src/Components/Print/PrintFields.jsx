@@ -1,15 +1,19 @@
 import { useEffect, useState } from "react";
+import { ChevronDown } from "lucide-react";
 
 export const SelectField = ({ label, value, options, onChange }) => (
   <label className="print-field">
     <span>{label}</span>
-    <select value={value} onChange={(event) => onChange(event.target.value)}>
-      {options.map((option) => (
-        <option key={option.value} value={option.value}>
-          {option.label}
-        </option>
-      ))}
-    </select>
+    <div className="print-select">
+      <select value={value} onChange={(event) => onChange(event.target.value)}>
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+      <ChevronDown size={16} aria-hidden="true" />
+    </div>
   </label>
 );
 
