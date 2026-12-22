@@ -1,5 +1,11 @@
 import { describe, it, expect } from "vitest";
-import { buildCardsFromUnits, getImportAttachments, parseGwAppText } from "../gwAppImport.helpers";
+import {
+  buildCardsFromUnits,
+  describeUnattachedLeaders,
+  getImportAttachments,
+  getUnattachedLeaderNames,
+  parseGwAppText,
+} from "../gwAppImport.helpers";
 import { buildGwAppListText } from "../gwAppExport.helpers";
 import { BARK_AT_THE_MOON, LIST_BUILDER_LEADS, SORORITAS_LEADING } from "./armyListParser.fixtures";
 
@@ -137,5 +143,56 @@ describe("buildCardsFromUnits", () => {
     expect(importedCaptain.attachedTo).toBe(importedSquad.uuid);
     expect(importedApothecary.attachedTo).toBe(importedSquad.uuid);
     expect(importedSquad.unitSize.models).toBe(5);
+  });
+});
+
+describe("getUnattachedLeaderNames", () => {
+  const names = (cards) => {
+    const units = withCards(BARK_AT_THE_MOON, cards);
+    return getUnattachedLeaderNames(
+      units,
+      units.map((unit) => unit.matchedCard),
+    );
+  };
+  const squads = {
+    "Wolf Guard Terminators": datasheet("Wolf Guard Terminators"),
+    "Wolf Guard Headtakers": datasheet("Wolf Guard Headtakers"),
+  };
+
+  it("names a leader the export attached and the datasheet does not allow", () => {
+    expect(
+      names({
+        ...squads,
+        "Logan Grimnar": leader("Logan Grimnar", "Wolf Guard Terminators"),
+        "Ragnar Blackmane": leader("Ragnar Blackmane", "Blood Claws"),
+      }),
+    ).toEqual(["Ragnar Blackmane"]);
+  });
+
+  it("names nobody when every stated attachment was restored", () => {
+    expect(names({ ...squads, "Logan Grimnar": leader("Logan Grimnar", "Wolf Guard Terminators") })).toEqual([]);
+  });
+
+  it("names nobody for datasheets that carry no attachment data", () => {
+    expect(names({ ...squads, "Logan Grimnar": datasheet("Logan Grimnar", { keywords: ["Character"] }) })).toEqual([]);
+  });
+
+  it("does not name a character the export left on its own", () => {
+    expect(names({ ...squads, "Wolf Guard Battle Leader": leader("Wolf Guard Battle Leader", "Blood Claws") })).toEqual(
+      [],
+    );
+  });
+});
+
+describe("describeUnattachedLeaders", () => {
+  it("lists the units by name", () => {
+    expect(describeUnattachedLeaders(["Ragnar Blackmane", "Arjac Rockfist"])).toContain(
+      "Ragnar Blackmane, Arjac Rockfist",
+    );
+  });
+
+  it("is empty when there is nobody to name", () => {
+    expect(describeUnattachedLeaders([])).toBe("");
+    expect(describeUnattachedLeaders(undefined)).toBe("");
   });
 });

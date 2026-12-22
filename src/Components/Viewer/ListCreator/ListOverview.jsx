@@ -22,7 +22,7 @@ import { message } from "../../Toast/message";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useDataSourceStorage } from "../../../Hooks/useDataSourceStorage";
 import { buildGwAppListText } from "../../../Helpers/gwAppExport.helpers";
-import { useSettingsStorage } from "../../../Hooks/useSettingsStorage";
+import { useCardLanguage, useSettingsStorage } from "../../../Hooks/useSettingsStorage";
 import { useFactionWithCustomContent } from "../../../Hooks/useFactionWithCustomContent";
 import { refreshCustomDetachments } from "../../../Helpers/customDetachments.helpers";
 import { useCloudCategories, ListSyncButton } from "../../../Premium";
@@ -434,6 +434,7 @@ export const ListOverview = ({ isVisible, setIsVisible }) => {
   } = useMobileList();
   const { dataSource, selectedFaction } = useDataSourceStorage();
   const { settings, updateSettings } = useSettingsStorage();
+  const cardLanguage = useCardLanguage();
   const { categories: cloudCategories } = useCloudCategories();
   const navigate = useNavigate();
   const location = useLocation();
@@ -561,9 +562,9 @@ export const ListOverview = ({ isVisible, setIsVisible }) => {
     } else {
       const listText = isAoS
         ? formatAoSListText(sortedCards, sections)
-        : canImport
+        : canImport && currentList
           ? buildGwAppListText(currentList, currentCards, {
-              language: settings.language,
+              language: cardLanguage,
               factionName: listFaction?.name,
             })
           : format40kListText(sortedCards, sections);

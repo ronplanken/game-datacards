@@ -38,6 +38,7 @@ vi.mock("../../../../Hooks/useFactionWithCustomContent", () => ({
 }));
 
 vi.mock("../../../../Hooks/useSettingsStorage", () => ({
+  useCardLanguage: () => "en",
   useSettingsStorage: () => ({
     settings: { selectedDataSource: mocks.state.dataSourceId },
     updateSettings: vi.fn(),
