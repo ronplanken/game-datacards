@@ -972,7 +972,7 @@
     }
   }
 
-  @media print, (min-width: 600px) {
+  .wide-cards() {
     .stratagem {
       height: var(--height);
       width: var(--width);
@@ -1534,6 +1534,17 @@
           }
         }
       }
+    }
+  }
+
+  @media print, (min-width: 600px) {
+    .wide-cards();
+  }
+
+  @media (max-width: 599.98px) {
+    .print-sheet &,
+    .print-measurer & {
+      .wide-cards();
     }
   }
 
@@ -4600,7 +4611,11 @@
 
 // Override centering and transform-origin when inside print-page (both screen preview and actual print)
 .print-page .data-40k-10e,
-.print-page .data-40k-11e {
+.print-page .data-40k-11e,
+.print-sheet .data-40k-10e,
+.print-sheet .data-40k-11e,
+.print-measurer .data-40k-10e,
+.print-measurer .data-40k-11e {
   .unit-card-full-wrapper,
   .unit-card-front-wrapper,
   .unit-card-back-wrapper {

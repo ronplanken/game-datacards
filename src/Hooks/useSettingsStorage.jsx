@@ -65,6 +65,15 @@ export function useOptionalSettingsStorage() {
   return React.useContext(SettingsStorageContext);
 }
 
+export const SettingsOverride = ({ override, children }) => {
+  const context = useSettingsStorage();
+  const value = React.useMemo(
+    () => ({ ...context, settings: { ...context.settings, ...override } }),
+    [context.settings, context.updateSettings, override],
+  );
+  return <SettingsStorageContext.Provider value={value}>{children}</SettingsStorageContext.Provider>;
+};
+
 export function useCardLanguage() {
   const context = useOptionalSettingsStorage();
   const language = context?.settings?.language;

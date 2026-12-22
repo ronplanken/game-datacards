@@ -91,6 +91,18 @@ describe("planPrintJob", () => {
     expect([plan.orientation, plan.width, plan.height]).toEqual(["landscape", 297, 210]);
   });
 
+  it("puts cards with different heights on one sheet", () => {
+    const tall = { ...make("unit", 1)[0], id: "tall", native: { width: 1077, height: 900 } };
+    const plan = planPrintJob([...make("unit", 3), tall], { sizes: { unit: fitSize(4) } });
+    expect(plan.sheets).toHaveLength(1);
+    expect(new Set(plan.sheets[0].front.map((slot) => slot.width)).size).toBe(1);
+  });
+
+  it("uses the default size for a group without a size", () => {
+    const [slot] = planPrintJob(make("stratagem", 1), { sizes: { unit: fitSize(1) } }).sheets[0].front;
+    expect(slot.cardWidth).toBe(CARD_SIZES.tarot.width);
+  });
+
   it("uses at most the requested number per sheet", () => {
     const plan = planPrintJob(make("unit", 7), { sizes: { unit: fitSize(5) } });
     expect(plan.sheets.map((sheet) => sheet.front.length)).toEqual([5, 2]);
@@ -176,6 +188,17 @@ describe("migratePrintSettings", () => {
   it("returns the defaults when nothing was saved", () => {
     expect(migratePrintSettings(undefined)).toEqual(DEFAULT_PRINT_JOB);
     expect(migratePrintSettings({})).toEqual(DEFAULT_PRINT_JOB);
+  });
+
+  it("returns the defaults when only the default settings were saved", () => {
+    const untouched = {
+      pageSize: "A4",
+      pageOrientation: "portrait",
+      cardAlignment: "space-evenly",
+      customSize: { height: "15cm", width: "15cm" },
+      verticalAlignment: "flex-start",
+    };
+    expect(migratePrintSettings(untouched)).toEqual(DEFAULT_PRINT_JOB);
   });
 
   it("turns the saved scale into millimetres", () => {

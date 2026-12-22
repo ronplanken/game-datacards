@@ -172,15 +172,6 @@
   margin-top: auto;
 }
 
-.print-fit-warning.ant-alert {
-  margin-bottom: 12px;
-  padding: 8px 12px;
-}
-
-.print-fit-warning .ant-alert-message {
-  font-size: 13px;
-}
-
 .print-sider-footer .ant-form-item {
   margin-bottom: 8px;
 }

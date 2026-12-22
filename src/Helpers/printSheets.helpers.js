@@ -1,4 +1,4 @@
-const MM_PER_PX = 25.4 / 96;
+export const MM_PER_PX = 25.4 / 96;
 const EPSILON = 0.01;
 const SAME_SIZE = 0.05;
 
@@ -11,7 +11,7 @@ export const PAPER_SIZES = {
   halfLetter: { label: "Half-letter", width: 139.7, height: 215.9 },
   legal: { label: "Legal", width: 215.9, height: 355.6 },
   tabloid: { label: "Tabloid", width: 279.4, height: 431.8 },
-  photo13x18: { label: "Photo 13 x 18 cm", width: 130, height: 180 },
+  photo13x18: { label: "Photo 13 x 18 cm", width: 127, height: 178 },
 };
 
 export const CARD_SIZES = {
@@ -63,6 +63,7 @@ export const DEFAULT_PRINT_JOB = {
   columnGap: 4,
   sides: "front",
   backgrounds: "standard",
+  cutting: "marks",
   sizes: PRINT_PRESETS.official.sizes,
 };
 
@@ -72,7 +73,7 @@ const isLandscape = ({ width, height }) => width > height;
 
 const getPaper = (paper) => (typeof paper === "string" ? PAPER_SIZES[paper] || PAPER_SIZES.A4 : paper);
 
-const orientLike = (size, native) =>
+export const orientLike = (size, native) =>
   isLandscape(size) === isLandscape(native) ? size : { width: size.height, height: size.width };
 
 const buildGrid = (card, folded, rotated, columns, rows) => {
@@ -121,22 +122,25 @@ const findLargestGrid = (native, folded, area, { rowGap, columnGap }, perSheet) 
   return best;
 };
 
+const tallest = (a, b) => (b.width / b.height < a.width / a.height ? b : a);
+
 const groupIntoLanes = (items, sides) => {
   const lanes = new Map();
   items.forEach((item) => {
     const folded = sides === "fold" && Boolean(item.hasBack);
-    const ratio = item.native.width / item.native.height;
-    const key = [item.group, ratio.toFixed(2), folded].join("|");
+    const key = [item.group, isLandscape(item.native), folded].join("|");
     if (!lanes.has(key)) {
       lanes.set(key, { group: item.group, native: item.native, folded, items: [] });
     }
-    lanes.get(key).items.push(item);
+    const lane = lanes.get(key);
+    lane.items.push(item);
+    lane.native = tallest(lane.native, item.native);
   });
   return [...lanes.values()];
 };
 
 const findGrid = (lane, area, settings) => {
-  const size = settings.sizes[lane.group] || settings.sizes.unit;
+  const size = settings.sizes[lane.group];
   return size.type === "fit"
     ? findLargestGrid(lane.native, lane.folded, area, settings, size.perSheet)
     : findFixedGrid(orientLike(size, lane.native), lane.folded, area, settings);
@@ -263,8 +267,14 @@ const buildSheet = (sheet, page, settings) => {
   };
 };
 
+export const withPrintDefaults = (job) => ({
+  ...DEFAULT_PRINT_JOB,
+  ...job,
+  sizes: { ...DEFAULT_PRINT_JOB.sizes, ...job?.sizes },
+});
+
 export const planPrintJob = (items, jobSettings = {}) => {
-  const settings = { ...DEFAULT_PRINT_JOB, ...jobSettings };
+  const settings = withPrintDefaults(jobSettings);
   const paper = getPaper(settings.paper);
   const short = Math.min(paper.width, paper.height);
   const long = Math.max(paper.width, paper.height);
@@ -328,9 +338,18 @@ const migrateSizes = ({ cardScaling, cardsPerPage }) => {
   return Object.fromEntries(PRINT_GROUPS.map((group) => [group, sizeFor(group)]));
 };
 
+const LEGACY_DEFAULTS = { pageSize: "A4", pageOrientation: "portrait", print_side: "front", backgrounds: "standard" };
+const LEGACY_IGNORED = ["cardAlignment", "verticalAlignment", "customSize", "force_print_side"];
+
+const isUntouched = (legacy) =>
+  Object.entries(legacy).every(
+    ([key, value]) => !value || LEGACY_IGNORED.includes(key) || LEGACY_DEFAULTS[key] === value,
+  );
+
 export const migratePrintSettings = (legacy) => {
-  if (!legacy || Object.keys(legacy).length === 0) return DEFAULT_PRINT_JOB;
+  if (!legacy || isUntouched(legacy)) return DEFAULT_PRINT_JOB;
   return {
+    ...DEFAULT_PRINT_JOB,
     paper: migratePaper(legacy),
     orientation: migrateOrientation(legacy),
     margin: round((legacy.pagePadding || 0) * MM_PER_PX),
