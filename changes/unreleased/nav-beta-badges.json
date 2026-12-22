@@ -1,0 +1,5 @@
+{
+  "title": "Beta labels stay in the navigation bar",
+  "body": "The beta labels next to Datasources and Designer could drop below the navigation bar on smaller windows. They now stay in the bar.",
+  "severity": "info"
+}
