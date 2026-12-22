@@ -63,21 +63,22 @@ export const getPrintSides = (plan) => {
   });
 };
 
+export const getCornerMarks = (boxes) =>
+  boxes.flatMap(({ x, y, width, height }) =>
+    [
+      [x, y, -1, -1],
+      [x + width, y, 1, -1],
+      [x, y + height, -1, 1],
+      [x + width, y + height, 1, 1],
+    ].flatMap(([left, top, right, down]) => [
+      { x: left + right * MARK_OFFSET, y: top, dx: right * MARK_LENGTH, dy: 0 },
+      { x: left, y: top + down * MARK_OFFSET, dx: 0, dy: down * MARK_LENGTH },
+    ]),
+  );
+
 export const drawCornerMarks = (boxes) =>
-  boxes
-    .flatMap(({ x, y, width, height }) =>
-      [
-        [x, y, -1, -1],
-        [x + width, y, 1, -1],
-        [x, y + height, -1, 1],
-        [x + width, y + height, 1, 1],
-      ].map(
-        ([left, top, right, down]) =>
-          `M${left + right * MARK_OFFSET} ${top}h${right * MARK_LENGTH}M${left} ${top + down * MARK_OFFSET}v${
-            down * MARK_LENGTH
-          }`,
-      ),
-    )
+  getCornerMarks(boxes)
+    .map(({ x, y, dx, dy }) => `M${x} ${y}${dx ? `h${dx}` : `v${dy}`}`)
     .join("");
 
 export const drawOutlines = (boxes) =>

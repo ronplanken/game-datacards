@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -54,6 +54,18 @@ vi.mock("../../Components/Print/CardRenderer", () => ({
       {card.name} {printSide}
     </span>
   ),
+}));
+
+const createPrintPdf = vi.fn();
+vi.mock("../../Helpers/printPdf.helpers", async (importOriginal) => ({
+  ...(await importOriginal()),
+  createPrintPdf: (options) => createPrintPdf(options),
+}));
+const files = { canShare: false, downloadFile: vi.fn(), shareFile: vi.fn() };
+vi.mock("../../Helpers/files.helpers", () => ({
+  canShareFiles: () => files.canShare,
+  downloadFile: (...args) => files.downloadFile(...args),
+  shareFile: (...args) => files.shareFile(...args),
 }));
 
 import { Print } from "../Print";
@@ -201,5 +213,74 @@ describe("Print", () => {
     expect(document.querySelectorAll(".print-ruler")).toHaveLength(1);
     fireEvent.click(screen.getByText("Open print dialog"));
     expect(window.print).toHaveBeenCalledTimes(1);
+  });
+
+  describe("PDF", () => {
+    const blob = new Blob(["pdf"]);
+    const openDialog = () => fireEvent.click(screen.getByRole("button", { name: "Download PDF" }));
+
+    beforeEach(() => {
+      files.canShare = false;
+      files.downloadFile.mockReset();
+      files.shareFile.mockReset();
+      createPrintPdf.mockReset().mockResolvedValue(blob);
+    });
+
+    it("downloads the sheets under the chosen name", async () => {
+      renderPrint();
+      openDialog();
+      expect(screen.getByText(/^2 pages\./)).toBeTruthy();
+      fireEvent.change(screen.getByLabelText("File name"), { target: { value: "Club night" } });
+      fireEvent.change(screen.getByLabelText("Quality"), { target: { value: "600" } });
+      fireEvent.click(screen.getByRole("button", { name: "Download" }));
+      await waitFor(() => expect(files.downloadFile).toHaveBeenCalledWith(blob, "Club night.pdf"));
+      expect(createPrintPdf.mock.calls[0][0]).toMatchObject({ dpi: 600, title: "My army" });
+      expect(currentSettings.printJob.pdfDpi).toBe(600);
+    });
+
+    it("counts one page per card", () => {
+      renderPrint({ printJob: { sides: "duplex" } });
+      openDialog();
+      fireEvent.change(screen.getByLabelText("Pages"), { target: { value: "cards" } });
+      expect(screen.getByText(/^6 pages\./)).toBeTruthy();
+    });
+
+    it("shows progress and does not download after Cancel", async () => {
+      let finish;
+      createPrintPdf.mockImplementation(({ onProgress }) => {
+        onProgress({ done: 1, total: 3 });
+        return new Promise((resolve) => (finish = resolve));
+      });
+      const { container } = renderPrint();
+      openDialog();
+      fireEvent.click(screen.getByRole("button", { name: "Download" }));
+      expect(screen.getByText("1 of 3 card sides drawn")).toBeTruthy();
+      expect(container.querySelector(".print-stage-capturing")).toBeTruthy();
+      fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" }));
+      expect(createPrintPdf.mock.calls[0][0].signal.aborted).toBe(true);
+      await act(async () => finish(blob));
+      expect(files.downloadFile).not.toHaveBeenCalled();
+      expect(container.querySelector(".print-stage-capturing")).toBeNull();
+    });
+
+    it("says when the PDF could not be made", async () => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      createPrintPdf.mockRejectedValue(new Error("out of memory"));
+      renderPrint();
+      openDialog();
+      fireEvent.click(screen.getByRole("button", { name: "Download" }));
+      expect(await screen.findByText(/could not be made/)).toBeTruthy();
+      expect(files.downloadFile).not.toHaveBeenCalled();
+    });
+
+    it("offers to share the file on a phone", async () => {
+      files.canShare = true;
+      renderPrint();
+      openDialog();
+      fireEvent.click(screen.getByRole("button", { name: "Create PDF" }));
+      fireEvent.click(await screen.findByRole("button", { name: "Share" }));
+      expect(files.shareFile).toHaveBeenCalledWith(blob, "my-army.pdf");
+      expect(files.downloadFile).not.toHaveBeenCalled();
+    });
   });
 });

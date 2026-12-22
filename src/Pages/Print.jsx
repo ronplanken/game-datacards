@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Button, Grid } from "antd";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
@@ -12,16 +12,20 @@ import { CardMeasurer } from "../Components/Print/CardMeasurer";
 import { PrintCardPicker } from "../Components/Print/PrintCardPicker";
 import { PrintCheckDialog } from "../Components/Print/PrintCheckDialog";
 import { PrintFitNotice } from "../Components/Print/PrintFitNotice";
+import { PrintPdfDialog } from "../Components/Print/PrintPdfDialog";
 import { PrintPager } from "../Components/Print/PrintPager";
 import { PrintPreview } from "../Components/Print/PrintPreview";
 import { PrintSettingsPanel } from "../Components/Print/PrintSettingsPanel";
 import { describeSheets } from "../Components/Print/printLabels";
+import { canShareFiles, downloadFile, shareFile } from "../Helpers/files.helpers";
 import { buildPageRule, getCategoryCards, getPrintSides, hasPrintableBack } from "../Helpers/printCards.helpers";
+import { buildPdfPages, getDefaultPdfName } from "../Helpers/printPdf.helpers";
 import { fitSize, getPrintGroup, planPrintJob } from "../Helpers/printSheets.helpers";
 import { useCardMeasurements } from "../Hooks/useCardMeasurements";
 import { useCardStorage } from "../Hooks/useCardStorage";
 import { useDataSourceStorage } from "../Hooks/useDataSourceStorage";
 import { usePrintJob } from "../Hooks/usePrintJob";
+import { usePrintPdf } from "../Hooks/usePrintPdf";
 import { SettingsOverride, useSettingsStorage } from "../Hooks/useSettingsStorage";
 import { useUmami } from "../Hooks/useUmami";
 
@@ -42,6 +46,10 @@ const PrintPage = ({ category, cards }) => {
   const [active, setActive] = useState({ sheet: 0, side: "front" });
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [showRuler, setShowRuler] = useState(false);
+  const [isPdfOpen, setIsPdfOpen] = useState(false);
+  const sheetsRef = useRef(null);
+  const pdf = usePrintPdf(sheetsRef);
+  const [canShare] = useState(canShareFiles);
 
   const entries = useMemo(
     () =>
@@ -114,6 +122,24 @@ const PrintPage = ({ category, cards }) => {
     window.print();
   };
 
+  const pdfPages = useMemo(
+    () => (isPdfOpen && plan.sheets.length ? buildPdfPages(plan, job) : []),
+    [isPdfOpen, plan, job],
+  );
+
+  const createPdf = async (fileName) => {
+    trackEvent("print-pdf", { cardCount: items.length, pageCount: pdfPages.length, dpi: job.pdfDpi });
+    const blob = await pdf.create({ pages: pdfPages, dpi: job.pdfDpi, title: category.name });
+    if (!blob || canShare) return;
+    downloadFile(blob, fileName);
+    closePdf();
+  };
+
+  const closePdf = () => {
+    pdf.cancel();
+    setIsPdfOpen(false);
+  };
+
   const shrink = (groups) =>
     updateJob({ sizes: { ...job.sizes, ...Object.fromEntries(groups.map((group) => [group, fitSize(1)])) } });
 
@@ -150,7 +176,14 @@ const PrintPage = ({ category, cards }) => {
               </span>
             </div>
           )}
-          <PrintPreview plan={plan} sides={sides} job={job} showRuler={showRuler} active={activeSide}>
+          <PrintPreview
+            plan={plan}
+            sides={sides}
+            job={job}
+            showRuler={showRuler}
+            active={activeSide}
+            sheetsRef={sheetsRef}
+            isCapturing={pdf.state.status === "working"}>
             {selected.length === 0 && <p className="print-empty">No cards selected. Add a card to see a sheet.</p>}
           </PrintPreview>
           <PrintPager plan={plan} active={activeSide} hasBackSides={hasBackSides} onChange={setActive} />
@@ -171,6 +204,9 @@ const PrintPage = ({ category, cards }) => {
             <Button size="large" onClick={goBack}>
               Cancel
             </Button>
+            <Button size="large" disabled={!hasSheets} onClick={() => setIsPdfOpen(true)}>
+              Download PDF
+            </Button>
             <Button size="large" type="primary" disabled={!hasSheets} onClick={() => setIsDialogOpen(true)}>
               Print
             </Button>
@@ -185,6 +221,19 @@ const PrintPage = ({ category, cards }) => {
         onToggleRuler={setShowRuler}
         onClose={() => setIsDialogOpen(false)}
         onPrint={print}
+      />
+      <PrintPdfDialog
+        isOpen={isPdfOpen}
+        defaultName={getDefaultPdfName(category.name)}
+        pages={pdfPages}
+        job={job}
+        updateJob={updateJob}
+        state={pdf.state}
+        canShare={canShare}
+        onCreate={createPdf}
+        onSave={downloadFile}
+        onShare={shareFile}
+        onClose={closePdf}
       />
     </div>
   );

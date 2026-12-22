@@ -1,5 +1,6 @@
 import { memo } from "react";
 import { drawCornerMarks, drawFoldLines, drawOutlines, slotTransform } from "../../Helpers/printCards.helpers";
+import { getSlotName } from "../../Helpers/printCapture.helpers";
 import { CardRenderer } from "./CardRenderer";
 
 const RULER_LENGTH = 100;
@@ -49,6 +50,7 @@ export const PrintSheet = memo(({ page, sheet, side, slots, backgrounds, cutting
           style={{ left: `${slot.x}mm`, top: `${slot.y}mm`, width: `${slot.width}mm`, height: `${slot.height}mm` }}>
           <div
             className="print-slot-card"
+            data-slot={getSlotName(slot)}
             style={{
               width: `${slot.item.native.width}px`,
               height: `${slot.item.native.height}px`,

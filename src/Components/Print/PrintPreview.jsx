@@ -22,7 +22,7 @@ const usePreviewZoom = (page) => {
   return { ref, zoom: fitted > 0 ? fitted : 1 };
 };
 
-export const PrintPreview = ({ plan, sides, job, showRuler, active, children }) => {
+export const PrintPreview = ({ plan, sides, job, showRuler, active, sheetsRef, isCapturing, children }) => {
   const { ref, zoom } = usePreviewZoom(plan);
   const page = { width: plan.width, height: plan.height };
 
@@ -30,7 +30,8 @@ export const PrintPreview = ({ plan, sides, job, showRuler, active, children }) 
     <div className="print-stage" ref={ref}>
       {children}
       <div
-        className="print-stage-sheets"
+        ref={sheetsRef}
+        className={`print-stage-sheets${isCapturing ? " print-stage-capturing" : ""}`}
         style={{
           "--print-zoom": zoom,
           "--print-width": `${plan.sheets.length ? plan.width * zoom : 0}mm`,

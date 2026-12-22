@@ -494,6 +494,16 @@ html[data-theme="dark"] .print-tree-name svg [fill="black"] {
   font-weight: 600;
 }
 
+.print-pdf-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.print-pdf-text {
+  margin: 0;
+}
+
 .print-sheet {
   position: relative;
   box-sizing: border-box;
@@ -589,6 +599,16 @@ html[data-theme="dark"] .print-tree-name svg [fill="black"] {
   .print-sheet-active {
     visibility: visible;
     box-shadow: 0 2px 12px rgba(0, 0, 0, 0.25);
+  }
+}
+
+@media screen {
+  .print-stage-capturing .print-sheet {
+    visibility: visible;
+  }
+
+  .print-stage-capturing .print-sheet:not(.print-sheet-active) {
+    opacity: 0;
   }
 }
 
