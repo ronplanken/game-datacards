@@ -216,6 +216,11 @@ datasheets, the army's detachments and the leader's enhancement. 10th edition
 datasheets carry no `attachesTo` data, so a 10th edition import attaches nothing.
 A unit that was skipped in the review step is left out, and so is its attachment.
 
+`getUnattachedLeaderNames(units, cards, army)` names the units the export
+attached that the import left on their own. Both importers show those names in a
+warning after the import. A datasheet without `attachesTo` data is never named,
+so a 10th edition import shows no warning.
+
 `buildCardsFromUnits` applies the result on desktop. The mobile importer passes
 it to `createListWithCards` as `attachedToIndex`, because that function assigns
 the card uuids.

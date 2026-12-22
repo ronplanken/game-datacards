@@ -39,6 +39,7 @@ vi.mock("../../../../Hooks/useDataSourceStorage", () => ({
   useDataSourceStorage: () => ({ dataSource: { data: [] } }),
 }));
 vi.mock("../../../../Hooks/useSettingsStorage", () => ({
+  useCardLanguage: () => "en",
   useSettingsStorage: () => ({ settings: { selectedDataSource: "40k-10e" }, updateSettings: vi.fn() }),
 }));
 vi.mock("../../../../Premium", () => ({

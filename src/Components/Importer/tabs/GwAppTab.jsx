@@ -11,6 +11,8 @@ import {
   getImportableUnits,
   matchEnhancementsToFaction,
   buildCardsFromUnits,
+  describeUnattachedLeaders,
+  getUnattachedLeaderNames,
   getImportRoster,
 } from "../../../Helpers/gwAppImport.helpers";
 import { getArmyContext } from "../../../Helpers/listRoster.helpers";
@@ -134,6 +136,8 @@ export const GwAppTab = ({ dataSource, settings, importCategory, onClose, footer
       importCategory(category);
       trackEvent("import-gw-list", { faction: matchedFaction?.name, unitCount: cards.length });
       message.success(`Imported ${cards.length} units to "${category.name}"`);
+      const unattached = describeUnattachedLeaders(getUnattachedLeaderNames(importableUnits, cards, army));
+      if (unattached) message.warning(unattached);
       onClose();
     } catch (err) {
       console.error("GW app list import failed", err);
