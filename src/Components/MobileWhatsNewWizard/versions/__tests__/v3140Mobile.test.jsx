@@ -33,6 +33,11 @@ describe("Mobile WhatsNewWizard v3.14.0", () => {
     expect(screen.getByText(/choose Print List/)).toBeTruthy();
   });
 
+  it("mentions the PDF download", () => {
+    render(<StepPrintPage />);
+    expect(screen.getByText(/download your cards as a PDF/)).toBeTruthy();
+  });
+
   it("draws a sheet for every preset", () => {
     const { container } = render(<StepPrintPage />);
     const cards = [...container.querySelectorAll(".mwnw-preset-sheet")].map((svg) => svg.querySelectorAll("g").length);

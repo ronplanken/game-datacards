@@ -47,6 +47,10 @@ export const StepPrintPage = () => (
       you cut it out.
     </p>
     <p className="wnw-feature-description">
+      You can also download your cards as a PDF, which is useful if you print them somewhere else or send them to a
+      print shop. The PDF has the same sheets as the preview, or one card on each page if you prefer that.
+    </p>
+    <p className="wnw-feature-description">
       To open the print page, select a category or list and click the printer icon above your card list.
     </p>
   </div>
