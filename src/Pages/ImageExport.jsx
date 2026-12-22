@@ -11,6 +11,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 import JSZip from "jszip";
 import { useCardStorage } from "../Hooks/useCardStorage";
+import { usePrintJob } from "../Hooks/usePrintJob";
 import { useSettingsStorage } from "../Hooks/useSettingsStorage";
 import { buildUniqueFilenames } from "../Helpers/export.helpers";
 
@@ -37,8 +38,9 @@ export const ImageExport = () => {
   const overlayRef = useRef(null);
   const { cardStorage } = useCardStorage();
 
-  const { settings, updateSettings } = useSettingsStorage();
-  const [backgrounds, setBackgrounds] = useState(settings.printSettings?.backgrounds || "standard");
+  const { settings } = useSettingsStorage();
+  const { job } = usePrintJob();
+  const [backgrounds, setBackgrounds] = useState(job.backgrounds);
   const [pixelScaling, setPixelScaling] = useState(1.5);
 
   // Get all cards including sub-category cards
