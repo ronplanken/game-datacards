@@ -1,34 +1,11 @@
+import { getPageSize } from "../../Helpers/printLayout.helpers";
+
 /**
  * Page component - Represents a single printable page.
  * Handles page size calculations and displays page number in preview.
  */
 export const Page = ({ faction, size, customSize, orientation, children, style, pageNumber, totalPages }) => {
-  let pageSize;
-
-  switch (size) {
-    case "A5":
-      pageSize = { height: "209.5mm", width: "148mm" };
-      break;
-    case "A4":
-      pageSize = { height: "297mm", width: "210mm" };
-      break;
-    case "Letter (US)":
-      pageSize = { height: "279mm", width: "216mm" };
-      break;
-    case "Half-letter (US)":
-      pageSize = { height: "216mm", width: "139mm" };
-      break;
-    case "custom":
-      pageSize = customSize;
-      break;
-    default:
-      pageSize = { height: "297mm", width: "210mm" };
-      break;
-  }
-
-  if (orientation === "landscape") {
-    pageSize = { height: pageSize.width, width: pageSize.height };
-  }
+  const pageSize = getPageSize(size, customSize, orientation);
 
   // Build page label for preview
   const pageLabel = pageNumber

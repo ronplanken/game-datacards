@@ -16,6 +16,7 @@ export const usePrintSettings = (settings, updateSettings) => {
   // Card settings
   const [cardsPerPage, setCardsPerPageState] = useState(ps.cardsPerPage || 1);
   const [cardScaling, setCardScalingState] = useState(ps.cardScaling || 100);
+  const [isAutoScale, setIsAutoScale] = useState(!ps.cardScaling);
   const [cardAlignment, setCardAlignmentState] = useState(ps.cardAlignment || "space-evenly");
   const [verticalAlignment, setVerticalAlignmentState] = useState(ps.verticalAlignment || "flex-start");
   const [rowGap, setRowGapState] = useState(ps.rowGap || 0);
@@ -85,6 +86,7 @@ export const usePrintSettings = (settings, updateSettings) => {
   const setCardScaling = useCallback(
     (val) => {
       setCardScalingState(val);
+      setIsAutoScale(false);
       updatePrintSetting("cardScaling", val);
     },
     [updatePrintSetting],
@@ -163,6 +165,8 @@ export const usePrintSettings = (settings, updateSettings) => {
     setCardsPerPage,
     cardScaling,
     setCardScaling,
+    isAutoScale,
+    setAutoCardScaling: setCardScalingState,
     cardAlignment,
     setCardAlignment,
     verticalAlignment,

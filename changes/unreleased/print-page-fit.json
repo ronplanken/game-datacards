@@ -1,0 +1,5 @@
+{
+  "title": "Printing uses the page size you choose",
+  "body": "Your printer now gets the page size from the print settings. New print setups scale cards to fit the page, and you see a warning when cards would be cut off.",
+  "severity": "info"
+}

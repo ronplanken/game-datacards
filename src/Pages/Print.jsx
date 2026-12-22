@@ -1,5 +1,5 @@
-import { useEffect, useMemo } from "react";
-import { Button, Col, Collapse, Form, Layout, Row, Select, Input, Typography } from "antd";
+import { useEffect, useMemo, useRef } from "react";
+import { Alert, Button, Col, Collapse, Form, Layout, Row, Select, Input, Typography } from "antd";
 import { useNavigate, Navigate, useParams } from "react-router-dom";
 import split from "just-split";
 
@@ -14,8 +14,10 @@ import { CardRenderer } from "../Components/Print/CardRenderer";
 import { PrintFaq } from "../Components/PrintFaq";
 import { useCardStorage } from "../Hooks/useCardStorage";
 import { useSettingsStorage } from "../Hooks/useSettingsStorage";
+import { usePrintFit } from "../Hooks/usePrintFit";
 import { usePrintSettings } from "../Hooks/usePrintSettings";
 import { useUmami } from "../Hooks/useUmami";
+import { buildPageRule, getPageSize } from "../Helpers/printLayout.helpers";
 
 const { Panel } = Collapse;
 const { Header, Sider, Content } = Layout;
@@ -31,6 +33,11 @@ const getAllCategoryCards = (category, allCategories) => {
   }
   return mainCards;
 };
+
+const describeOverflow = (pageNumbers) =>
+  pageNumbers.length === 1
+    ? `Cards on page ${pageNumbers[0]} do not fit and will be cut off.`
+    : `Cards on ${pageNumbers.length} pages do not fit and will be cut off.`;
 
 export const Print = () => {
   const { CategoryId } = useParams();
@@ -64,6 +71,30 @@ export const Print = () => {
     return split(printEntries, printSettings.cardsPerPage);
   }, [printEntries, printSettings.cardsPerPage]);
 
+  const printerRef = useRef(null);
+  const pageRule = buildPageRule(
+    getPageSize(printSettings.pageSize, printSettings.customSize, printSettings.pageOrientation),
+  );
+  const { overflowingPages, fittingScale } = usePrintFit({
+    containerRef: printerRef,
+    pages,
+    scale: printSettings.cardScaling,
+    padding: printSettings.pagePadding,
+    rowGap: printSettings.rowGap,
+    columnGap: printSettings.columnGap,
+    layoutKey: [
+      pageRule,
+      printSettings.pagePadding,
+      printSettings.rowGap,
+      printSettings.columnGap,
+      printSettings.cardsPerPage,
+      printSettings.print_side,
+      cards.length,
+    ].join("|"),
+    isAutoScale: printSettings.isAutoScale,
+    onAutoScale: printSettings.setAutoCardScaling,
+  });
+
   // Track print page open (only on mount)
   const cardCount = cards.length;
   useEffect(() => {
@@ -79,6 +110,7 @@ export const Print = () => {
 
   return (
     <Layout>
+      <style>{pageRule}</style>
       <AppHeader pageTitle="Print" showNav={false} showActions={false} className="no-print" />
       <Layout>
         <Sider width={220} className="no-print small-form print-sider">
@@ -284,6 +316,22 @@ export const Print = () => {
 
           {/* Footer buttons */}
           <div className="print-sider-footer">
+            {overflowingPages.length > 0 && (
+              <Alert
+                className="print-fit-warning"
+                type="warning"
+                message={describeOverflow(overflowingPages)}
+                description={
+                  fittingScale ? (
+                    <Button size="small" onClick={() => printSettings.setCardScaling(fittingScale)}>
+                      Fit cards to page
+                    </Button>
+                  ) : (
+                    "Lower the number of cards per page or choose a larger page."
+                  )
+                }
+              />
+            )}
             <Form>
               <Form.Item>
                 <Button block type="primary" onClick={() => window.print()}>
@@ -300,7 +348,7 @@ export const Print = () => {
         </Sider>
 
         <Content className="print-content">
-          <Printer>
+          <Printer ref={printerRef}>
             {pages.map((pageCards, pageIndex) => (
               <Page
                 key={pageIndex}
