@@ -169,6 +169,11 @@
   flex-shrink: 0;
 }
 
+.app-header-group:empty,
+.app-header-group:empty + .app-header-separator {
+  display: none;
+}
+
 .app-header-icon-btn {
   display: flex;
   align-items: center;
