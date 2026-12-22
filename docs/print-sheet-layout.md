@@ -9,6 +9,9 @@ file_locations:
   helpers: src/Helpers/printSheets.helpers.js
   card_helpers: src/Helpers/printCards.helpers.js
   page: src/Pages/Print.jsx
+  pdf_helpers: src/Helpers/printPdf.helpers.js
+  capture_helpers: src/Helpers/printCapture.helpers.js
+  pdf_hook: src/Hooks/usePrintPdf.js
   components: src/Components/Print/
   settings_hook: src/Hooks/usePrintJob.js
   measurements_hook: src/Hooks/useCardMeasurements.js
@@ -19,8 +22,8 @@ file_locations:
 
 `planPrintJob(items, settings)` divides cards over sheets. It is a pure function
 and all sizes are in millimetres. The print page, the browser print and the
-PDF export are meant to draw the same result. The print page (`/print/:CategoryId`)
-uses it. The PDF export does not exist yet.
+PDF export draw the same result. The print page (`/print/:CategoryId`)
+uses it for both.
 
 ## Table of Contents
 
@@ -31,6 +34,7 @@ uses it. The PDF export does not exist yet.
 - [Two-sided and fold over](#two-sided-and-fold-over)
 - [Older settings](#older-settings)
 - [The print page](#the-print-page)
+- [PDF export](#pdf-export)
 - [What's New](#whats-new)
 
 ## Input
@@ -120,6 +124,26 @@ were never changed become the new defaults.
 - On screens under 768 px the setting to show front and back as one card is ignored,
   because the mobile viewer always turns it on.
 - The side that is saved on a card (`print_side`) is not used. The Sides setting decides.
+
+## PDF export
+
+`buildPdfPages(plan, job)` turns the plan into PDF pages. `job.pdfPages` is `sheets` for the
+sheets of the preview, or `cards` for one page per card in the card size. With backs, every
+front is followed by its back, and a card without a back gets an empty page.
+
+`createPrintPdf` writes the file with jsPDF, which is loaded on first use. Every card side is
+drawn once and reused for its copies. Cutting marks and fold lines are vector lines.
+
+`captureSlotCard` draws a card from the sheets that are already on the page, with the capture
+code of the image export, and saves it as a JPEG image. Text in the PDF is therefore part of
+the image. During the export the hidden sheets get `opacity: 0` instead of
+`visibility: hidden`, because the capture copies an inherited `visibility`.
+
+`job.pdfDpi` is 150, 300 or 600. An image has at most 16 million pixels, because iOS Safari
+does not draw larger ones. The dialog names the real dpi when a card is over that limit.
+
+On a touch device that can share files, the dialog shows a Share button once the PDF is
+ready. Browsers only open the share sheet right after a tap.
 
 ## What's New
 

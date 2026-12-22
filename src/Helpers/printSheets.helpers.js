@@ -60,6 +60,8 @@ export const DEFAULT_PRINT_JOB = {
   sides: "front",
   backgrounds: "standard",
   cutting: "marks",
+  pdfDpi: 300,
+  pdfPages: "sheets",
   sizes: PRINT_PRESETS.official.sizes,
 };
 

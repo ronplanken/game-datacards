@@ -43,6 +43,10 @@ export const StepPrintPage = () => (
       after you cut it out.
     </p>
     <p className="mwnw-features-text">
+      You can also download your cards as a PDF, which is useful if you print them somewhere else or send them to a
+      print shop. The PDF has the same sheets as the preview, or one card on each page if you prefer that.
+    </p>
+    <p className="mwnw-features-text">
       To print a list, open Lists, tap the menu next to the list name and choose Print List. You can leave out cards or
       print extra copies before you tap Print.
     </p>
