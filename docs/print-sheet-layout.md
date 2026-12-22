@@ -107,7 +107,8 @@ were never changed become the new defaults.
 - The job is stored in `settings.printJob`. The number of copies is not stored.
 - `CardMeasurer` renders every card once at 100% outside the view. The measured size
   becomes `native`.
-- `PrintPager` goes to a sheet by button or number. A click on a card name in the list
+- `PrintPager` shows a thumbnail per sheet with an arrow at both ends. Only the thumbnails in
+  view are drawn (`src/Helpers/virtualList.helpers.js`). A click on a card name in the list
   opens the first sheet that holds the card.
 - `PrintSheet` draws one side of a sheet. All sides are in the page, and only the
   chosen one is visible on screen. Printing shows all of them.

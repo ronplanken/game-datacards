@@ -17,7 +17,7 @@ export const SelectField = ({ label, value, options, onChange }) => (
   </label>
 );
 
-export const useNumberInput = ({ value, min, max, onChange }) => {
+export const NumberField = ({ label, value, min, max, onChange }) => {
   const [draft, setDraft] = useState(String(value));
 
   useEffect(() => setDraft(String(value)), [value]);
@@ -28,24 +28,19 @@ export const useNumberInput = ({ value, min, max, onChange }) => {
     if (number >= min && number <= max) onChange(number);
   };
 
-  return {
-    type: "number",
-    inputMode: "decimal",
-    step: "any",
-    min,
-    max,
-    value: draft,
-    onChange: change,
-    onBlur: () => setDraft(String(value)),
-  };
-};
-
-export const NumberField = ({ label, ...field }) => {
-  const input = useNumberInput(field);
   return (
     <label className="print-field">
       <span>{label}</span>
-      <input {...input} />
+      <input
+        type="number"
+        inputMode="decimal"
+        min={min}
+        max={max}
+        step="any"
+        value={draft}
+        onChange={change}
+        onBlur={() => setDraft(String(value))}
+      />
     </label>
   );
 };

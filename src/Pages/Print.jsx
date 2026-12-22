@@ -153,7 +153,7 @@ const PrintPage = ({ category, cards }) => {
           <PrintPreview plan={plan} sides={sides} job={job} showRuler={showRuler} active={activeSide}>
             {selected.length === 0 && <p className="print-empty">No cards selected. Add a card to see a sheet.</p>}
           </PrintPreview>
-          <PrintPager total={plan.sheets.length} active={activeSide} hasBackSides={hasBackSides} onChange={setActive} />
+          <PrintPager plan={plan} active={activeSide} hasBackSides={hasBackSides} onChange={setActive} />
         </section>
 
         <aside className="print-panel print-panel-settings" aria-label="Print settings">

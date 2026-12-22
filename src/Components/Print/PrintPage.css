@@ -339,7 +339,7 @@ html[data-theme="dark"] .print-tree-name svg [fill="black"] {
 }
 
 .print-tree-copies button,
-.print-pager > button {
+.print-pager-step {
   display: grid;
   place-items: center;
   width: 24px;
@@ -353,13 +353,13 @@ html[data-theme="dark"] .print-tree-name svg [fill="black"] {
 }
 
 .print-tree-copies button:hover:not(:disabled),
-.print-pager > button:hover:not(:disabled) {
+.print-pager-step:hover:not(:disabled) {
   color: var(--gdc-primary-text);
   background: var(--gdc-bg-hover);
 }
 
 .print-tree-copies button:disabled,
-.print-pager > button:disabled {
+.print-pager-step:disabled {
   color: var(--gdc-text-disabled);
   cursor: not-allowed;
 }
@@ -399,37 +399,80 @@ html[data-theme="dark"] .print-tree-name svg [fill="black"] {
 
 .print-pager {
   flex: none;
-  align-self: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+
+.print-pager-sheets {
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 4px 8px;
-  font-size: 13px;
-  background: var(--gdc-bg-surface);
-  border: 1px solid var(--gdc-border);
-  border-radius: 8px;
 }
 
-.print-pager > button {
+.print-pager-step {
+  flex: none;
   width: 32px;
-  height: 32px;
+  height: 48px;
 }
 
-.print-pager label {
+.print-strip {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  padding: 3px;
+}
+
+.print-strip-track {
+  position: relative;
+  height: 82px;
+}
+
+.print-thumb {
+  position: absolute;
+  top: 0;
+  box-sizing: border-box;
+  height: 82px;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 8px;
-  white-space: nowrap;
+  gap: 4px;
+  padding: 6px;
+  font-size: 12px;
+  line-height: 14px;
+  font-weight: 600;
+  color: var(--gdc-text);
+  background: var(--gdc-bg-surface);
+  border: 2px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
 }
 
-.print-pager input {
-  width: 56px;
-  height: 32px;
-  text-align: center;
-  color: var(--gdc-text);
-  background: var(--gdc-bg-input);
-  border: 1px solid var(--gdc-border-strong);
-  border-radius: 6px;
+.print-thumb[aria-pressed="true"] {
+  border-color: var(--gdc-primary);
+}
+
+.print-thumb svg {
+  box-sizing: border-box;
+  width: 100%;
+  height: 48px;
+  background: #fff;
+  border: 1px solid var(--gdc-border);
+}
+
+.print-thumb path {
+  fill: #8fa3b8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .print-strip {
+    scroll-behavior: auto;
+  }
 }
 
 .print-checks {
@@ -689,14 +732,17 @@ html[data-theme="dark"] .print-tree-name svg [fill="black"] {
     height: 44px;
   }
 
-  .print-pager > button {
-    width: 44px;
-    height: 44px;
+  .print-pager {
+    flex-wrap: wrap;
+    gap: 8px;
   }
 
-  .print-pager input {
-    height: 44px;
-    font-size: 16px;
+  .print-pager-sheets {
+    gap: 0;
+  }
+
+  .print-pager-step {
+    width: 44px;
   }
 }
 

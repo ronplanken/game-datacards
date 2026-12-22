@@ -116,19 +116,27 @@ describe("Print", () => {
     expect(sheets(container)).toEqual([]);
   });
 
-  it("goes through the sheets by button, number and card", () => {
+  it("goes through the sheets by arrow, thumbnail and card", () => {
     const { container } = renderPrint();
     const activeSheet = () => container.querySelector(".print-sheet-active").textContent;
-    const input = screen.getByLabelText("Sheet number");
     expect(screen.getByLabelText("Previous sheet").disabled).toBe(true);
     fireEvent.click(screen.getByLabelText("Next sheet"));
     expect(activeSheet()).toBe("Unit C front");
-    expect(input.value).toBe("2");
-    fireEvent.change(input, { target: { value: "1" } });
+    expect(screen.getByLabelText("Next sheet").disabled).toBe(true);
+    expect(screen.getByLabelText("Show sheet 2 of 2").getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByLabelText("Show sheet 1 of 2"));
     expect(activeSheet()).toBe("Unit A frontUnit B front");
     fireEvent.click(screen.getByRole("button", { name: "Unit C" }));
     expect(activeSheet()).toBe("Unit C front");
     expect(screen.getByRole("button", { name: "Unit C" }).closest("li").className).toContain("selected");
+  });
+
+  it("only draws the thumbnails that are in view", () => {
+    const { container } = renderPrint({ printJob: { sizes: { unit: { type: "fit", perSheet: 1 } } } });
+    const more = screen.getByLabelText("One copy more of Unit A");
+    Array.from({ length: 19 }).forEach(() => fireEvent.click(more));
+    expect(screen.getByText("22 sheets of A4, landscape")).toBeTruthy();
+    expect(container.querySelectorAll(".print-thumb").length).toBeLessThan(10);
   });
 
   it("leaves the page with Cancel", () => {
