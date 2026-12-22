@@ -12,6 +12,13 @@
   flex-direction: column;
 }
 
+.print-sider > .ant-layout-sider-children {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
 .print-sider-header {
   display: flex;
   justify-content: space-between;
@@ -193,8 +200,10 @@
 
 .print-settings-scroll {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
+  overscroll-behavior: contain;
 }
 
 .print-settings-scroll::-webkit-scrollbar {

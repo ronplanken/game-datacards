@@ -1,0 +1,5 @@
+{
+  "title": "Print settings scroll on their own",
+  "body": "The settings on the print and image export pages now scroll separately. Your cards stay in place, and the Print and Download buttons stay in view.",
+  "severity": "info"
+}
