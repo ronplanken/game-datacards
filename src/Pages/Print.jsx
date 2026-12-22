@@ -1,384 +1,208 @@
-import { useEffect, useMemo, useRef } from "react";
-import { Alert, Button, Col, Collapse, Form, Layout, Row, Select, Input, Typography } from "antd";
-import { useNavigate, Navigate, useParams } from "react-router-dom";
-import split from "just-split";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { flushSync } from "react-dom";
+import { Button, Grid } from "antd";
+import { Navigate, useNavigate, useParams } from "react-router-dom";
 
 import "../App.css";
-import "../Components/Print/Print.css";
+import "../Components/Print/PrintPage.css";
 
 import { AppHeader } from "../Components/AppHeader";
-import { SliderWithInput } from "../Components/Shared/SliderWithInput";
-import { Page } from "../Components/Print/Page";
-import { Printer } from "../Components/Print/Printer";
-import { CardRenderer } from "../Components/Print/CardRenderer";
-import { PrintFaq } from "../Components/PrintFaq";
+import { resolveCardType } from "../Components/Custom/CustomCardDisplay";
+import { CardMeasurer } from "../Components/Print/CardMeasurer";
+import { PrintCardPicker } from "../Components/Print/PrintCardPicker";
+import { PrintCheckDialog } from "../Components/Print/PrintCheckDialog";
+import { PrintFitNotice } from "../Components/Print/PrintFitNotice";
+import { PrintPager } from "../Components/Print/PrintPager";
+import { PrintPreview } from "../Components/Print/PrintPreview";
+import { PrintSettingsPanel } from "../Components/Print/PrintSettingsPanel";
+import { describeSheets } from "../Components/Print/printLabels";
+import { buildPageRule, getCategoryCards, getPrintSides, hasPrintableBack } from "../Helpers/printCards.helpers";
+import { fitSize, getPrintGroup, planPrintJob } from "../Helpers/printSheets.helpers";
+import { useCardMeasurements } from "../Hooks/useCardMeasurements";
 import { useCardStorage } from "../Hooks/useCardStorage";
-import { useSettingsStorage } from "../Hooks/useSettingsStorage";
-import { usePrintFit } from "../Hooks/usePrintFit";
-import { usePrintSettings } from "../Hooks/usePrintSettings";
+import { useDataSourceStorage } from "../Hooks/useDataSourceStorage";
+import { usePrintJob } from "../Hooks/usePrintJob";
+import { SettingsOverride, useSettingsStorage } from "../Hooks/useSettingsStorage";
 import { useUmami } from "../Hooks/useUmami";
-import { buildPageRule, getPageSize } from "../Helpers/printLayout.helpers";
 
-const { Panel } = Collapse;
-const { Header, Sider, Content } = Layout;
+const PHONE_WIDTH = 768;
+const PHONE_SETTINGS = { showCardsAsDoubleSided: false };
 
-// Helper to get all cards from a category including sub-categories
-const getAllCategoryCards = (category, allCategories) => {
-  const mainCards = category.cards || [];
-  // Get cards from sub-categories (only for regular categories, not lists)
-  if (category.type !== "list") {
-    const subCategories = allCategories.filter((cat) => cat.parentId === category.uuid);
-    const subCategoryCards = subCategories.flatMap((sub) => sub.cards || []);
-    return [...mainCards, ...subCategoryCards];
-  }
-  return mainCards;
+const isDrawn = (size) => size?.width > 0 && size?.height > 0;
+
+const PrintPage = ({ category, cards }) => {
+  const navigate = useNavigate();
+  const screens = Grid.useBreakpoint();
+  const { settings } = useSettingsStorage();
+  const { dataSource } = useDataSourceStorage();
+  const { job, updateJob } = usePrintJob();
+  const { trackEvent } = useUmami();
+
+  const [copyChanges, setCopyChanges] = useState({});
+  const [active, setActive] = useState({ sheet: 0, side: "front" });
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [showRuler, setShowRuler] = useState(false);
+
+  const entries = useMemo(
+    () =>
+      cards.map((card, index) => ({
+        key: `${card.uuid || card.id || "card"}-${index}`,
+        card,
+        group: getPrintGroup({ cardType: resolveCardType(card, dataSource?.schema).baseType || card.cardType }),
+        hasBack: hasPrintableBack(card, settings.showCardsAsDoubleSided),
+      })),
+    [cards, dataSource?.schema, settings.showCardsAsDoubleSided],
+  );
+  const { measurements, register } = useCardMeasurements(entries.map(({ key }) => key));
+
+  const copies = useCallback((key) => copyChanges[key] ?? 1, [copyChanges]);
+  const selected = entries.filter(({ key }) => copies(key) > 0);
+  const undrawn = selected.filter(({ key }) => measurements[key] && !isDrawn(measurements[key]));
+
+  const items = useMemo(
+    () =>
+      entries
+        .filter(({ key }) => isDrawn(measurements[key]))
+        .flatMap(({ key, card, group, hasBack }) => {
+          const { smallestText, ...native } = measurements[key];
+          return Array.from({ length: copies(key) }, (_, index) => ({
+            id: `${key}-${index}`,
+            key,
+            card,
+            group,
+            hasBack,
+            native,
+            smallestText,
+          }));
+        }),
+    [entries, measurements, copies],
+  );
+  const natives = useMemo(
+    () => items.reduce((sizes, { group, native }) => ({ [group]: native, ...sizes }), {}),
+    [items],
+  );
+
+  const plan = useMemo(() => planPrintJob(items, job), [items, job]);
+  const sides = useMemo(() => getPrintSides(plan), [plan]);
+  const hasBackSides = sides.some(({ side }) => side === "back");
+  const visible = {
+    sheet: Math.min(active.sheet, Math.max(0, plan.sheets.length - 1)),
+    side: hasBackSides ? active.side : "front",
+  };
+  const activeSide = sides.some(({ sheet, side }) => sheet === visible.sheet && side === visible.side)
+    ? visible
+    : { ...visible, side: "front" };
+
+  const keysOnSheet = new Set(plan.sheets[visible.sheet]?.front.map(({ item }) => item.key));
+
+  const showCard = (key) => {
+    const sheet = plan.sheets.findIndex(({ front }) => front.some(({ item }) => item.key === key));
+    if (sheet >= 0) setActive({ ...activeSide, sheet });
+  };
+
+  const changeCopies = (changes) => setCopyChanges((previous) => ({ ...previous, ...changes }));
+
+  useEffect(() => {
+    trackEvent("print-open", { cardCount: cards.length });
+  }, [cards.length, trackEvent]);
+
+  const goBack = () => (window.history.state?.idx > 0 ? navigate(-1) : navigate("/"));
+
+  const print = () => {
+    flushSync(() => setIsDialogOpen(false));
+    trackEvent("print-start", { cardCount: items.length, sheetCount: plan.sheets.length });
+    window.print();
+  };
+
+  const shrink = (groups) =>
+    updateJob({ sizes: { ...job.sizes, ...Object.fromEntries(groups.map((group) => [group, fitSize(1)])) } });
+
+  const isNarrow = !screens.lg;
+  const hasSheets = plan.sheets.length > 0;
+
+  return (
+    <div className="print-page-root">
+      <style>{buildPageRule(plan)}</style>
+      <AppHeader pageTitle="Print" showNav={false} showActions={false} className="no-print" />
+      <CardMeasurer entries={entries} register={register} />
+      <main className="print-layout">
+        <aside className="print-panel print-panel-cards" aria-label="Cards to print">
+          <header className="print-panel-header">
+            <h1>{category.name}</h1>
+            <span aria-live="polite">{hasSheets ? describeSheets(plan, job.paper) : "No sheets"}</span>
+          </header>
+          <PrintCardPicker
+            entries={entries}
+            copies={copies}
+            keysOnSheet={keysOnSheet}
+            collapsible={isNarrow}
+            onChange={changeCopies}
+            onShow={showCard}
+          />
+        </aside>
+
+        <section className="print-preview" aria-label="Preview">
+          <PrintFitNotice unplaced={plan.unplaced} paper={job.paper} onShrink={shrink} />
+          {undrawn.length > 0 && (
+            <div className="print-notice" role="status">
+              <span>
+                These cards cannot be drawn and are left out: {undrawn.map(({ card }) => card.name).join(", ")}
+              </span>
+            </div>
+          )}
+          <PrintPreview plan={plan} sides={sides} job={job} showRuler={showRuler} active={activeSide}>
+            {selected.length === 0 && <p className="print-empty">No cards selected. Add a card to see a sheet.</p>}
+          </PrintPreview>
+          <PrintPager plan={plan} active={activeSide} hasBackSides={hasBackSides} onChange={setActive} />
+        </section>
+
+        <aside className="print-panel print-panel-settings" aria-label="Print settings">
+          <div className="print-panel-scroll">
+            <PrintSettingsPanel
+              job={job}
+              updateJob={updateJob}
+              plan={plan}
+              natives={natives}
+              hasBacks={items.some(({ hasBack }) => hasBack)}
+              collapsible={isNarrow}
+            />
+          </div>
+          <div className="print-panel-footer">
+            <Button size="large" onClick={goBack}>
+              Cancel
+            </Button>
+            <Button size="large" type="primary" disabled={!hasSheets} onClick={() => setIsDialogOpen(true)}>
+              Print
+            </Button>
+          </div>
+        </aside>
+      </main>
+      <PrintCheckDialog
+        isOpen={isDialogOpen}
+        plan={plan}
+        paper={job.paper}
+        showRuler={showRuler}
+        onToggleRuler={setShowRuler}
+        onClose={() => setIsDialogOpen(false)}
+        onPrint={print}
+      />
+    </div>
+  );
 };
-
-const describeOverflow = (pageNumbers) =>
-  pageNumbers.length === 1
-    ? `Cards on page ${pageNumbers[0]} do not fit and will be cut off.`
-    : `Cards on ${pageNumbers.length} pages do not fit and will be cut off.`;
 
 export const Print = () => {
   const { CategoryId } = useParams();
-  const navigate = useNavigate();
-
-  const { settings, updateSettings } = useSettingsStorage();
   const { cardStorage } = useCardStorage();
+  const [isPhone] = useState(() => window.innerWidth < PHONE_WIDTH);
 
-  // Use the custom hook for all print settings
-  const printSettings = usePrintSettings(settings, updateSettings);
-  const { trackEvent } = useUmami();
+  const categories = cardStorage?.categories;
+  const category = categories?.find(({ uuid }) => uuid === CategoryId) ?? categories?.[CategoryId];
+  const cards = useMemo(() => getCategoryCards(category, categories), [category, categories]);
 
-  // Memoize cards to prevent unnecessary recalculations
-  const cards = useMemo(() => {
-    if (!CategoryId || CategoryId >= cardStorage?.categories?.length) return [];
-    return getAllCategoryCards(cardStorage.categories[CategoryId], cardStorage.categories);
-  }, [CategoryId, cardStorage.categories]);
-
-  // Expand each card into separate front/back entries so they respect cardsPerPage grid layout.
-  const printEntries = useMemo(() => {
-    if (printSettings.print_side !== "frontAndBack") {
-      return cards.map((card) => ({ card, side: null }));
-    }
-    return cards.flatMap((card) => [
-      { card, side: "front" },
-      { card, side: "back" },
-    ]);
-  }, [cards, printSettings.print_side]);
-
-  const pages = useMemo(() => {
-    return split(printEntries, printSettings.cardsPerPage);
-  }, [printEntries, printSettings.cardsPerPage]);
-
-  const printerRef = useRef(null);
-  const pageRule = buildPageRule(
-    getPageSize(printSettings.pageSize, printSettings.customSize, printSettings.pageOrientation),
-  );
-  const { overflowingPages, fittingScale } = usePrintFit({
-    containerRef: printerRef,
-    pages,
-    scale: printSettings.cardScaling,
-    padding: printSettings.pagePadding,
-    rowGap: printSettings.rowGap,
-    columnGap: printSettings.columnGap,
-    layoutKey: [
-      pageRule,
-      printSettings.pagePadding,
-      printSettings.rowGap,
-      printSettings.columnGap,
-      printSettings.cardsPerPage,
-      printSettings.print_side,
-      cards.length,
-    ].join("|"),
-    isAutoScale: printSettings.isAutoScale,
-    onAutoScale: printSettings.setAutoCardScaling,
-  });
-
-  // Track print page open (only on mount)
-  const cardCount = cards.length;
-  useEffect(() => {
-    if (cardCount > 0) {
-      trackEvent("print-open", { cardCount });
-    }
-  }, [cardCount, trackEvent]);
-
-  // Redirect if invalid category
-  if (!CategoryId || CategoryId >= cardStorage?.categories?.length) {
-    return <Navigate to="/" replace={true} />;
+  if (!category) {
+    return <Navigate to="/" replace />;
   }
 
-  return (
-    <Layout>
-      <style>{pageRule}</style>
-      <AppHeader pageTitle="Print" showNav={false} showActions={false} className="no-print" />
-      <Layout>
-        <Sider width={220} className="no-print small-form print-sider">
-          {/* Header */}
-          <div className="print-sider-header">
-            <Typography.Text className="print-sider-title">Print Settings</Typography.Text>
-            <PrintFaq />
-          </div>
-
-          {/* Scrollable settings area */}
-          <div className="print-settings-scroll">
-            <Form layout="vertical" style={{ padding: 0 }}>
-              <Collapse defaultActiveKey={["page"]}>
-                {/* Page Settings */}
-                <Panel header="Page" key="page">
-                  <Form.Item label="Page size">
-                    <Select
-                      value={printSettings.pageSize}
-                      onChange={printSettings.setPageSize}
-                      options={[
-                        { label: "A4", value: "A4" },
-                        { label: "A5", value: "A5" },
-                        { label: "Letter (US)", value: "Letter (US)" },
-                        { label: "Half-letter (US)", value: "Half-letter (US)" },
-                        { label: "Custom", value: "custom" },
-                      ]}
-                      size="small"
-                    />
-                  </Form.Item>
-                  {printSettings.pageSize === "custom" && (
-                    <Row gutter={8} style={{ marginTop: -8 }}>
-                      <Col span={12}>
-                        <Form.Item label="Height">
-                          <Input
-                            type="text"
-                            placeholder="Height"
-                            value={printSettings.customSize.height}
-                            onChange={(e) =>
-                              printSettings.setCustomSize({
-                                ...printSettings.customSize,
-                                height: e.target.value,
-                              })
-                            }
-                            size="small"
-                          />
-                        </Form.Item>
-                      </Col>
-                      <Col span={12}>
-                        <Form.Item label="Width">
-                          <Input
-                            type="text"
-                            placeholder="Width"
-                            value={printSettings.customSize.width}
-                            onChange={(e) =>
-                              printSettings.setCustomSize({
-                                ...printSettings.customSize,
-                                width: e.target.value,
-                              })
-                            }
-                            size="small"
-                          />
-                        </Form.Item>
-                      </Col>
-                    </Row>
-                  )}
-                  <Form.Item label="Orientation">
-                    <Select
-                      value={printSettings.pageOrientation}
-                      onChange={printSettings.setPageOrientation}
-                      options={[
-                        { label: "Portrait", value: "portrait" },
-                        { label: "Landscape", value: "landscape" },
-                      ]}
-                      size="small"
-                    />
-                  </Form.Item>
-                  <Form.Item label="Page padding">
-                    <SliderWithInput
-                      min={0}
-                      max={64}
-                      step={2}
-                      value={printSettings.pagePadding}
-                      onChange={printSettings.setPagePadding}
-                    />
-                  </Form.Item>
-                </Panel>
-
-                {/* Card Settings */}
-                <Panel header="Cards" key="cards">
-                  <Form.Item label="Card spread">
-                    <Select
-                      value={printSettings.cardAlignment}
-                      onChange={printSettings.setCardAlignment}
-                      options={[
-                        { label: "Normal", value: "normal" },
-                        { label: "Start", value: "flex-start" },
-                        { label: "Center", value: "center" },
-                        { label: "End", value: "flex-end" },
-                        { label: "Space between", value: "space-between" },
-                        { label: "Space evenly", value: "space-evenly" },
-                        { label: "Space around", value: "space-around" },
-                      ]}
-                      size="small"
-                    />
-                  </Form.Item>
-                  <Form.Item label="Vertical alignment">
-                    <Select
-                      value={printSettings.verticalAlignment}
-                      onChange={printSettings.setVerticalAlignment}
-                      options={[
-                        { label: "Normal", value: "normal" },
-                        { label: "Start", value: "flex-start" },
-                        { label: "Center", value: "center" },
-                        { label: "End", value: "flex-end" },
-                        { label: "Space between", value: "space-between" },
-                        { label: "Space evenly", value: "space-evenly" },
-                        { label: "Space around", value: "space-around" },
-                      ]}
-                      size="small"
-                    />
-                  </Form.Item>
-                  <Form.Item label="Cards per page">
-                    <SliderWithInput
-                      min={1}
-                      max={12}
-                      value={printSettings.cardsPerPage}
-                      onChange={printSettings.setCardsPerPage}
-                    />
-                  </Form.Item>
-                  <Form.Item label="Card scaling">
-                    <SliderWithInput
-                      min={25}
-                      max={200}
-                      step={1}
-                      value={printSettings.cardScaling}
-                      onChange={printSettings.setCardScaling}
-                    />
-                  </Form.Item>
-                  <Form.Item label="Row padding">
-                    <SliderWithInput
-                      min={0}
-                      max={64}
-                      step={2}
-                      value={printSettings.rowGap}
-                      onChange={printSettings.setRowGap}
-                    />
-                  </Form.Item>
-                  <Form.Item label="Column padding">
-                    <SliderWithInput
-                      min={0}
-                      max={64}
-                      step={2}
-                      value={printSettings.columnGap}
-                      onChange={printSettings.setColumnGap}
-                    />
-                  </Form.Item>
-                </Panel>
-
-                {/* Other Settings */}
-                <Panel header="Other" key="other">
-                  <Form.Item label="Background">
-                    <Select
-                      value={printSettings.backgrounds}
-                      onChange={printSettings.setBackgrounds}
-                      options={[
-                        { label: "Standard Background", value: "standard" },
-                        { label: "Light Background", value: "light" },
-                        { label: "Coloured Ink Saver", value: "colourprint" },
-                        { label: "Greyscale Ink Saver", value: "greyprint" },
-                      ]}
-                      size="small"
-                    />
-                  </Form.Item>
-                  <Form.Item label="Force Print Side" tooltip="Force the print side even if datacards have one saved">
-                    <Select
-                      value={printSettings.force_print_side}
-                      disabled={settings.showCardsAsDoubleSided === true}
-                      onChange={printSettings.setForcePrintSide}
-                      options={[
-                        { label: "Yes", value: true },
-                        { label: "No", value: false },
-                      ]}
-                      size="small"
-                    />
-                  </Form.Item>
-                  <Form.Item label="Print Side" tooltip="Set the print side if the datacard does not have one saved">
-                    <Select
-                      value={printSettings.print_side}
-                      disabled={settings.showCardsAsDoubleSided === true}
-                      onChange={printSettings.setPrintSide}
-                      options={[
-                        { label: "Front", value: "front" },
-                        { label: "Back", value: "back" },
-                        { label: "Front & Back", value: "frontAndBack" },
-                      ]}
-                      size="small"
-                    />
-                  </Form.Item>
-                </Panel>
-              </Collapse>
-            </Form>
-          </div>
-
-          {/* Footer buttons */}
-          <div className="print-sider-footer">
-            {overflowingPages.length > 0 && (
-              <Alert
-                className="print-fit-warning"
-                type="warning"
-                message={describeOverflow(overflowingPages)}
-                description={
-                  fittingScale ? (
-                    <Button size="small" onClick={() => printSettings.setCardScaling(fittingScale)}>
-                      Fit cards to page
-                    </Button>
-                  ) : (
-                    "Lower the number of cards per page or choose a larger page."
-                  )
-                }
-              />
-            )}
-            <Form>
-              <Form.Item>
-                <Button block type="primary" onClick={() => window.print()}>
-                  Print
-                </Button>
-              </Form.Item>
-              <Form.Item>
-                <Button block type="default" onClick={() => navigate("/")}>
-                  Cancel
-                </Button>
-              </Form.Item>
-            </Form>
-          </div>
-        </Sider>
-
-        <Content className="print-content">
-          <Printer ref={printerRef}>
-            {pages.map((pageCards, pageIndex) => (
-              <Page
-                key={pageIndex}
-                pageNumber={pageIndex + 1}
-                totalPages={pages.length}
-                size={printSettings.pageSize}
-                customSize={printSettings.customSize}
-                orientation={printSettings.pageOrientation}
-                style={{
-                  padding: printSettings.pagePadding,
-                  justifyContent: printSettings.cardAlignment,
-                  alignContent: printSettings.verticalAlignment,
-                  rowGap: printSettings.rowGap,
-                  columnGap: printSettings.columnGap,
-                }}>
-                {pageCards.map((entry, index) => (
-                  <CardRenderer
-                    key={`${entry.card.name}-${entry.side || ""}-${index}`}
-                    card={entry.card}
-                    cardScaling={printSettings.cardScaling}
-                    printSide={entry.side || printSettings.print_side}
-                    forcePrintSide={entry.side ? true : printSettings.force_print_side}
-                    backgrounds={printSettings.backgrounds}
-                  />
-                ))}
-              </Page>
-            ))}
-          </Printer>
-        </Content>
-      </Layout>
-    </Layout>
-  );
+  const page = <PrintPage category={category} cards={cards} />;
+  return isPhone ? <SettingsOverride override={PHONE_SETTINGS}>{page}</SettingsOverride> : page;
 };

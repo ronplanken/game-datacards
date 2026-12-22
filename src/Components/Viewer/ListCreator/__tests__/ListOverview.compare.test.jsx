@@ -32,8 +32,10 @@ const shareOwned = vi.fn(() => Promise.resolve({ success: true, shareId: "owned-
 const updateShare = vi.fn(() => Promise.resolve({ success: true }));
 const getExistingShare = vi.fn(() => Promise.resolve(null));
 
+const navigate = vi.fn();
+
 vi.mock("react-router-dom", () => ({
-  useNavigate: () => vi.fn(),
+  useNavigate: () => navigate,
   useLocation: () => ({ pathname: "/mobile", state: {} }),
 }));
 
@@ -123,6 +125,13 @@ describe("ListOverview compare with datasource", () => {
     expect(dialogProps.variant).toBe("mobile");
     expect(dialogProps.category).toBe(localList);
     expect(dialogProps.cards).toBe(localList.cards);
+  });
+
+  it("opens the print page for the selected list", () => {
+    renderOverview();
+    openMoreMenu();
+    fireEvent.click(screen.getByText("Print List"));
+    expect(navigate).toHaveBeenCalledWith("/print/local-1");
   });
 
   it("closes the dialog", () => {

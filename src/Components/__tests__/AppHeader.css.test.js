@@ -21,3 +21,32 @@ describe("AppHeader nav styles", () => {
     expect(blockFor(narrow, ".app-header-beta-badge")).toMatch(/position:\s*absolute/);
   });
 });
+
+describe("AppHeader separators", () => {
+  const countSeparators = (groups) => {
+    const style = document.createElement("style");
+    style.textContent = HEADER_CSS;
+    document.head.append(style);
+    const header = document.createElement("div");
+    header.innerHTML = groups
+      .map((content) => `<div class="app-header-group">${content}</div>`)
+      .join('<span class="app-header-separator"></span>');
+    document.body.append(header);
+    const visible = [...header.querySelectorAll(".app-header-separator")].filter(
+      (separator) => getComputedStyle(separator).display !== "none",
+    );
+    style.remove();
+    header.remove();
+    return visible.length;
+  };
+  const button = "<button></button>";
+
+  it.each([
+    [[button, button, button], 2],
+    [["", button, button], 1],
+    [[button, "", button], 1],
+    [["", "", button], 0],
+  ])("only separates groups that hold something", (groups, expected) => {
+    expect(countSeparators(groups)).toBe(expected);
+  });
+});

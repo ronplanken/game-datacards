@@ -119,7 +119,7 @@ In order of preference:
   artwork that is printed and exported, so they keep their own colours. The `.data-40k-10e`, `.data-aos`, ...
   classes are game-system scopes that also wrap app UI (for example the mobile viewer), so dark styles cannot simply
   skip everything inside them; card styles set their colours explicitly instead.
-- Print and export output. `.print-page` stays white, `@media print` resets the page background, and PNG export
+- Print and export output. `.print-sheet` and `.print-page` stay white, `@media print` resets the page background, and PNG export
   renders the cards as they look in light mode. Only the on-screen preview chrome around them is dark.
 - `.gdc-light-scope` resets the tokens to their light values for any island that has to stay light.
 

@@ -16,6 +16,7 @@ import {
   Loader,
   RefreshCw,
   GitCompare,
+  Printer,
   SlidersHorizontal,
 } from "lucide-react";
 import { message } from "../../Toast/message";
@@ -90,9 +91,11 @@ const ListHeader = ({
   onShareList,
   onDeleteList,
   onCompare,
+  onPrint,
   canDeleteList,
   canShare,
   canCompare,
+  canPrint,
   isCloudCategory,
   isSynced,
   gameSystem,
@@ -129,6 +132,18 @@ const ListHeader = ({
                   <FileText size={16} />
                   <span>Copy List</span>
                 </button>
+                {canPrint && (
+                  <button
+                    className="list-overview-more-item"
+                    onClick={() => {
+                      setShowMoreMenu(false);
+                      onPrint();
+                    }}
+                    type="button">
+                    <Printer size={16} />
+                    <span>Print List</span>
+                  </button>
+                )}
                 {canCompare && (
                   <button
                     className="list-overview-more-item"
@@ -664,6 +679,8 @@ export const ListOverview = ({ isVisible, setIsVisible }) => {
                 onDeleteList={handleDeleteList}
                 onCompare={() => setCompareCards(currentList.cards)}
                 canCompare={!isCloudCategory && currentCards.length > 0}
+                onPrint={() => navigate(`/print/${currentList.uuid}`)}
+                canPrint={!isCloudCategory && currentCards.length > 0}
                 canDeleteList={lists.length > 1}
                 canShare={!!shareCategory}
                 isCloudCategory={isCloudCategory}

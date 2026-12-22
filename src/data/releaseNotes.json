@@ -309,44 +309,23 @@
   },
   {
     "version": "3.13.17",
-    "title": "Configure and attach units in mobile lists",
-    "body": "Each unit in a mobile list now has a configure button to change its size or enhancement. In 11th edition lists you can attach a leader or support unit there, or right away when adding it.",
+    "title": "Edit the units in your lists on your phone",
+    "body": "Tap the configure button on a unit to change its size or enhancement. In 11th edition lists you can also attach a leader or support unit, either from there or when you add the unit.",
     "severity": "info",
     "timestamp": 1797253360
   },
   {
     "version": "3.13.18",
-    "title": "List text export follows the 40K app format",
-    "body": "The text export of a 40K list now has the faction, model counts and attached units in the format of the Warhammer 40,000 app. The import reads list builder exports and attaches leaders to their units again.",
+    "title": "40K list exports match the official app",
+    "body": "When you export a 40K list as text, it uses the same layout as the Warhammer 40,000 app, with your faction, model counts and attached units. We also fixed importing lists from the list builder, so leaders are attached to their units again.",
     "severity": "info",
     "timestamp": 1797284020
   },
   {
     "version": "3.13.19",
-    "title": "Import names leaders it could not attach",
-    "body": "After a 40K list import you now see which leaders were imported without their unit. This happens when the datasheet does not allow that attachment.",
+    "title": "See which leaders could not be attached",
+    "body": "If a leader can't join its unit when you import a 40K list, we tell you which one it is. The leader is still added to your list, but the datasheet doesn't allow it to join that unit.",
     "severity": "info",
     "timestamp": 1797936598
-  },
-  {
-    "version": "3.13.20",
-    "title": "Printing uses the page size you choose",
-    "body": "Your printer now gets the page size from the print settings. New print setups scale cards to fit the page, and you see a warning when cards would be cut off.",
-    "severity": "info",
-    "timestamp": 1797951069
-  },
-  {
-    "version": "3.13.21",
-    "title": "Print settings scroll on their own",
-    "body": "The settings on the print and image export pages now scroll separately. Your cards stay in place, and the Print and Download buttons stay in view.",
-    "severity": "info",
-    "timestamp": 1797957857
-  },
-  {
-    "version": "3.13.22",
-    "title": "Beta labels stay in the navigation bar",
-    "body": "The beta labels next to Datasources and Designer could drop below the navigation bar on smaller windows. They now stay in the bar.",
-    "severity": "info",
-    "timestamp": 1797958383
   }
 ]

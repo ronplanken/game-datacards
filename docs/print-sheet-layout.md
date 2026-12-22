@@ -7,15 +7,20 @@ related:
   - card-data-formats.md
 file_locations:
   helpers: src/Helpers/printSheets.helpers.js
+  card_helpers: src/Helpers/printCards.helpers.js
+  page: src/Pages/Print.jsx
+  components: src/Components/Print/
+  settings_hook: src/Hooks/usePrintJob.js
+  measurements_hook: src/Hooks/useCardMeasurements.js
   tests: src/Helpers/__tests__/printSheets.helpers.test.js
 ---
 
 # Print Sheet Layout
 
 `planPrintJob(items, settings)` divides cards over sheets. It is a pure function
-and all sizes are in millimetres. The new print page, the browser print and the
-PDF export are meant to draw the same result. The current print page does not
-use it yet.
+and all sizes are in millimetres. The print page, the browser print and the
+PDF export are meant to draw the same result. The print page (`/print/:CategoryId`)
+uses it. The PDF export does not exist yet.
 
 ## Table of Contents
 
@@ -25,6 +30,8 @@ use it yet.
 - [Placement rules](#placement-rules)
 - [Two-sided and fold over](#two-sided-and-fold-over)
 - [Older settings](#older-settings)
+- [The print page](#the-print-page)
+- [What's New](#whats-new)
 
 ## Input
 
@@ -46,8 +53,10 @@ Missing settings come from `DEFAULT_PRINT_JOB`.
 | `paper` | A key of `PAPER_SIZES`, or `{ width, height }` |
 | `orientation` | `auto`, `portrait` or `landscape` |
 | `margin`, `rowGap`, `columnGap` | Millimetres |
+| `alignX`, `alignY` | `left`, `center` or `right`, and `top`, `center` or `bottom`. Position of the cards inside the margins. Empty rows and columns do not count. |
 | `sides` | `front`, `back`, `duplex` or `fold` |
-| `sizes` | One size per group: `fixedSize({ width, height })` or `fitSize(perSheet)` |
+| `backgrounds`, `cutting` | Colour variant and cutting help. Not used by the layout, only by the drawing. |
+| `sizes` | One size per group: `fixedSize({ width, height })`, `fitSize(perSheet)` or `scaleSize(percent)`. 100% is the size on screen. |
 
 `PRINT_PRESETS` holds ready-made `sizes`.
 
@@ -71,7 +80,9 @@ millimetres per native pixel.
    88 x 63 mm for a landscape datasheet.
 2. Cards are rotated on the page when more of them fit that way.
 3. Cards with the same cut size share a sheet. Other sizes start a new sheet.
-4. With `auto`, the page orientation is chosen in this order: fewest cards that
+4. With a number per sheet, cards of one type and orientation get the same cell. The
+   cell follows the tallest card, and wider cards are centred in it.
+5. With `auto`, the page orientation is chosen in this order: fewest cards that
    do not fit, fewest sheets, largest cards, fewest rotated cards.
 
 ## Two-sided and fold over
@@ -87,5 +98,33 @@ Cards without a back are printed on the front only.
 ## Older settings
 
 `migratePrintSettings(settings.printSettings)` converts the settings of the
-current print page. Pixels become millimetres. A saved scale becomes a fixed size
-per group. Without a saved scale, the number of cards per page is kept.
+previous print page (`settings.printSettings`). Pixels become millimetres. A saved scale stays
+a percentage. Without a saved scale, the number of cards per page is kept. Settings that
+were never changed become the new defaults.
+
+## The print page
+
+- `:CategoryId` is an index in the stored categories or a category `uuid`.
+- The job is stored in `settings.printJob`. The number of copies is not stored.
+- `CardMeasurer` renders every card once at 100% outside the view. The measured size
+  becomes `native`.
+- `PrintPager` shows a thumbnail per sheet with an arrow at both ends. Only the thumbnails in
+  view are drawn (`src/Helpers/virtualList.helpers.js`). A click on a card name in the list
+  opens the first sheet that holds the card.
+- `PrintSheet` draws one side of a sheet. All sides are in the page, and only the
+  chosen one is visible on screen. Printing shows all of them.
+- `.print-sheet` needs `contain: strict`. Without it, Chromium counts the unscaled card
+  width as overflow and shrinks the whole print.
+- The card styles for screens under 600 px are replaced by the wide styles inside
+  `.print-sheet` and `.print-measurer`, so a phone prints the same cards as a desktop.
+- On screens under 768 px the setting to show front and back as one card is ignored,
+  because the mobile viewer always turns it on.
+- The side that is saved on a card (`print_side`) is not used. The Sides setting decides.
+
+## What's New
+
+What's New 3.14.0 has a desktop step (`WhatsNewWizard/versions/v3.14.0/`) and a
+mobile step (`MobileWhatsNewWizard/versions/v3.14.0/`), each with a screenshot in
+`src/Images/whatsnew/`. `PresetSketch` draws the first sheet of every preset with
+`planPrintJob`, so the drawings follow the presets. The steps show once the app version is
+3.14.0 or higher.
