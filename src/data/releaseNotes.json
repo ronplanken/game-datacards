@@ -327,26 +327,5 @@
     "body": "If a leader can't join its unit when you import a 40K list, we tell you which one it is. The leader is still added to your list, but the datasheet doesn't allow it to join that unit.",
     "severity": "info",
     "timestamp": 1797936598
-  },
-  {
-    "version": "3.13.20",
-    "title": "Cards print on the paper size you picked",
-    "body": "The page size from your print settings is sent to your printer. If you haven't set up printing before, we scale your cards to fit the page, and we warn you if a card would be cut off.",
-    "severity": "info",
-    "timestamp": 1797951069
-  },
-  {
-    "version": "3.13.21",
-    "title": "Your cards stay in view while you change settings",
-    "body": "You can scroll through the settings on the print and image export pages without your cards moving. The Print and Download buttons are always visible too.",
-    "severity": "info",
-    "timestamp": 1797957857
-  },
-  {
-    "version": "3.13.22",
-    "title": "Beta labels fixed on small windows",
-    "body": "The beta labels next to Datasources and Designer sometimes fell below the navigation bar on smaller windows. We fixed that.",
-    "severity": "info",
-    "timestamp": 1797958383
   }
 ]
