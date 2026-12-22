@@ -11,7 +11,7 @@
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: 272px minmax(0, 1fr) 336px;
+  grid-template-columns: 288px minmax(0, 1fr) 336px;
 }
 
 .print-panel {
@@ -22,9 +22,6 @@
 }
 
 .print-panel-cards {
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 16px;
   border-right: 1px solid var(--gdc-border);
 }
 
@@ -44,6 +41,8 @@
 }
 
 .print-panel-footer {
+  display: flex;
+  gap: 8px;
   padding: 12px 16px;
   border-top: 1px solid var(--gdc-border);
 }
@@ -178,85 +177,172 @@
   outline-offset: 1px;
 }
 
-.print-picker-actions {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-size: 13px;
-  color: var(--gdc-text-secondary);
-}
-
-.print-picker-actions span {
+.print-panel-footer .ant-btn-primary {
   flex: 1;
 }
 
-.print-picker-actions button {
-  padding: 4px 0;
-  font-weight: 600;
-  color: var(--gdc-primary-text);
-  background: none;
-  border: 0;
-  cursor: pointer;
-}
-
-.print-card-group {
-  margin: 8px 0 0;
-  font-size: 12px;
-  font-weight: 600;
+.print-panel-header {
+  padding: 12px 16px;
+  font-size: 13px;
+  line-height: 18px;
   color: var(--gdc-text-secondary);
+  border-bottom: 1px solid var(--gdc-border);
 }
 
-.print-card-list {
+.print-panel-header h1 {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--gdc-heading);
+}
+
+.print-tree-all {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 40px;
+  padding: 0 16px 0 8px;
+  background: var(--gdc-bg-surface-alt);
+  border-bottom: 1px solid var(--gdc-border);
+}
+
+.print-tree {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.print-tree ul {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.print-card-row {
+.print-tree-group,
+.print-tree-row {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 44px;
-  border-bottom: 1px solid var(--gdc-border-subtle);
+  height: 32px;
+  padding: 0 8px;
+  font-size: 14px;
+  background: var(--gdc-bg-surface);
+  transition: background 0.2s ease;
 }
 
-.print-card-name {
+.print-tree-group {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.print-tree-row {
+  padding-left: 28px;
+}
+
+.print-tree-group:hover,
+.print-tree-row:hover {
+  background: var(--gdc-bg-hover);
+}
+
+.print-tree-row.selected {
+  padding-left: 25px;
+  background: var(--gdc-primary-bg);
+  border-left: 3px solid var(--gdc-primary);
+}
+
+.print-tree-name {
   flex: 1;
   min-width: 0;
-  overflow-wrap: anywhere;
-  font-weight: 500;
-}
-
-.print-card-row-off .print-card-name,
-.print-card-row-off .print-card-copies {
-  color: var(--gdc-text-tertiary);
-}
-
-.print-card-row button {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
   padding: 0;
+  font: inherit;
+  text-align: left;
   color: var(--gdc-text);
-  background: var(--gdc-bg-surface);
-  border: 1px solid var(--gdc-border-strong);
-  border-radius: 6px;
+  background: none;
+  border: 0;
   cursor: pointer;
 }
 
-.print-card-row button:disabled {
-  color: var(--gdc-text-disabled);
-  border-color: var(--gdc-border);
-  cursor: not-allowed;
+.print-tree-name > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.print-card-copies {
-  width: 20px;
-  text-align: center;
-  font-weight: 600;
+.print-tree-name svg {
+  flex: none;
+  color: var(--gdc-text-secondary);
+}
+
+html[data-theme="dark"] .print-tree-name svg [stroke="black"] {
+  stroke: currentColor;
+}
+
+html[data-theme="dark"] .print-tree-name svg [fill="black"] {
+  fill: currentColor;
+}
+
+.print-tree-name[aria-expanded="true"] .print-tree-toggle {
+  transform: rotate(90deg);
+}
+
+.print-tree-row-off .print-tree-name,
+.print-tree-row-off .print-tree-copies {
+  color: var(--gdc-text-tertiary);
+}
+
+.print-tree-count {
+  font-size: 12px;
+  color: var(--gdc-text-secondary);
+}
+
+.print-tree-copies {
+  flex: none;
+  display: flex;
+  align-items: center;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
+}
+
+.print-tree-copies span {
+  min-width: 20px;
+  text-align: center;
+}
+
+.print-tree-copies button,
+.print-pager > button {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  color: var(--gdc-text-secondary);
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.print-tree-copies button:hover:not(:disabled),
+.print-pager > button:hover:not(:disabled) {
+  color: var(--gdc-primary-text);
+  background: var(--gdc-bg-hover);
+}
+
+.print-tree-copies button:disabled,
+.print-pager > button:disabled {
+  color: var(--gdc-text-disabled);
+  cursor: not-allowed;
 }
 
 .print-preview {
@@ -266,38 +352,6 @@
   flex-direction: column;
   gap: 14px;
   padding: 16px 24px;
-}
-
-.print-preview-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-}
-
-.print-preview-bar .ant-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.print-preview-title {
-  flex: 1;
-  min-width: 0;
-  font-size: 13px;
-  line-height: 18px;
-  color: var(--gdc-text-secondary);
-}
-
-.print-preview-title h1 {
-  margin: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 15px;
-  line-height: 20px;
-  font-weight: 600;
-  color: var(--gdc-heading);
 }
 
 .print-notice {
@@ -324,51 +378,39 @@
   color: var(--gdc-text-secondary);
 }
 
-.print-strip {
+.print-pager {
   flex: none;
+  align-self: center;
   display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  padding: 2px;
-}
-
-.print-thumb {
-  flex: none;
-  display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 4px;
-  padding: 6px;
-  font-size: 12px;
-  line-height: 14px;
-  font-weight: 600;
-  color: var(--gdc-text);
+  gap: 8px;
+  padding: 4px 8px;
+  font-size: 13px;
   background: var(--gdc-bg-surface);
-  border: 2px solid transparent;
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-.print-thumb:first-child {
-  margin-left: auto;
-}
-
-.print-thumb:last-child {
-  margin-right: auto;
-}
-
-.print-thumb[aria-pressed="true"] {
-  border-color: var(--gdc-primary);
-}
-
-.print-thumb svg {
-  height: 48px;
-  background: #fff;
   border: 1px solid var(--gdc-border);
+  border-radius: 8px;
 }
 
-.print-thumb path {
-  fill: #8fa3b8;
+.print-pager > button {
+  width: 32px;
+  height: 32px;
+}
+
+.print-pager label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.print-pager input {
+  width: 56px;
+  height: 32px;
+  text-align: center;
+  color: var(--gdc-text);
+  background: var(--gdc-bg-input);
+  border: 1px solid var(--gdc-border-strong);
+  border-radius: 6px;
 }
 
 .print-checks {
@@ -511,8 +553,6 @@
   }
 
   .print-panel-cards {
-    overflow: visible;
-    padding: 0 16px;
     border-right: 0;
     border-top: 1px solid var(--gdc-border);
   }
@@ -593,18 +633,51 @@
     font-size: 16px;
   }
 
-  .print-choices button,
-  .print-picker-actions button {
+  .print-choices button {
     min-height: 44px;
   }
 
-  .print-card-row {
-    min-height: 52px;
+  .print-tree-all {
+    height: 52px;
+    background: none;
   }
 
-  .print-card-row button {
+  .print-tree-open {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    height: 100%;
+    padding: 0;
+    font-size: 13px;
+    color: var(--gdc-text-secondary);
+    background: none;
+    border: 0;
+  }
+
+  .print-tree-open[aria-expanded="true"] svg {
+    transform: rotate(180deg);
+  }
+
+  .print-tree-row,
+  .print-tree-group {
+    height: 44px;
+  }
+
+  .print-tree-copies button {
     width: 44px;
     height: 44px;
+  }
+
+  .print-pager > button {
+    width: 44px;
+    height: 44px;
+  }
+
+  .print-pager input {
+    height: 44px;
+    font-size: 16px;
   }
 }
 
@@ -620,10 +693,9 @@
   }
 
   .print-page-root .print-panel,
-  .print-preview-bar,
   .print-notice,
   .print-empty,
-  .print-strip,
+  .print-pager,
   .print-measurer {
     display: none;
   }

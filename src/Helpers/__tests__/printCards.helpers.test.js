@@ -14,7 +14,7 @@ import {
   parseSizeKey,
   slotTransform,
 } from "../printCards.helpers";
-import { CARD_SIZES, fitSize, fixedSize, planPrintJob } from "../printSheets.helpers";
+import { CARD_SIZES, fitSize, fixedSize, planPrintJob, scaleSize } from "../printSheets.helpers";
 
 const LANDSCAPE = { width: 1077, height: 714 };
 const PORTRAIT = { width: 260, height: 458 };
@@ -116,10 +116,14 @@ describe("size options", () => {
   });
 
   it("converts between sizes and options", () => {
-    getSizeOptions(LANDSCAPE)
-      .filter(({ value }) => value !== "custom")
-      .forEach(({ value }) => expect(getSizeKey(parseSizeKey(value, fitSize(1), LANDSCAPE))).toBe(value));
-    expect(getSizeKey(fitSize(5))).toBe("custom");
+    getSizeOptions(LANDSCAPE).forEach(({ value }) =>
+      expect(getSizeKey(parseSizeKey(value, fitSize(1), LANDSCAPE))).toBe(value),
+    );
+    expect(getSizeKey(fitSize(5))).toBe("perSheet");
+  });
+
+  it("starts a scale close to the current size", () => {
+    expect(parseSizeKey("scale", fixedSize(CARD_SIZES.official), LANDSCAPE)).toEqual(scaleSize(66));
   });
 
   it("starts a custom size from the current size and stays custom", () => {

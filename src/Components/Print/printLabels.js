@@ -22,6 +22,18 @@ export const ORIENTATION_OPTIONS = [
   { value: "landscape", label: "Landscape" },
 ];
 
+export const ALIGN_X_OPTIONS = [
+  { value: "left", label: "Left" },
+  { value: "center", label: "Center" },
+  { value: "right", label: "Right" },
+];
+
+export const ALIGN_Y_OPTIONS = [
+  { value: "top", label: "Top" },
+  { value: "center", label: "Center" },
+  { value: "bottom", label: "Bottom" },
+];
+
 export const SIDE_OPTIONS = [
   { value: "front", label: "Front only" },
   { value: "back", label: "Back only" },

@@ -52,9 +52,10 @@ Missing settings come from `DEFAULT_PRINT_JOB`.
 | `paper` | A key of `PAPER_SIZES`, or `{ width, height }` |
 | `orientation` | `auto`, `portrait` or `landscape` |
 | `margin`, `rowGap`, `columnGap` | Millimetres |
+| `alignX`, `alignY` | `left`, `center` or `right`, and `top`, `center` or `bottom`. Position of the cards inside the margins. Empty rows and columns do not count. |
 | `sides` | `front`, `back`, `duplex` or `fold` |
 | `backgrounds`, `cutting` | Colour variant and cutting help. Not used by the layout, only by the drawing. |
-| `sizes` | One size per group: `fixedSize({ width, height })` or `fitSize(perSheet)` |
+| `sizes` | One size per group: `fixedSize({ width, height })`, `fitSize(perSheet)` or `scaleSize(percent)`. 100% is the size on screen. |
 
 `PRINT_PRESETS` holds ready-made `sizes`.
 
@@ -96,8 +97,8 @@ Cards without a back are printed on the front only.
 ## Older settings
 
 `migratePrintSettings(settings.printSettings)` converts the settings of the
-previous print page (`settings.printSettings`). Pixels become millimetres. A saved scale becomes a fixed size
-per group. Without a saved scale, the number of cards per page is kept. Settings that
+previous print page (`settings.printSettings`). Pixels become millimetres. A saved scale stays
+a percentage. Without a saved scale, the number of cards per page is kept. Settings that
 were never changed become the new defaults.
 
 ## The print page
@@ -106,6 +107,8 @@ were never changed become the new defaults.
 - The job is stored in `settings.printJob`. The number of copies is not stored.
 - `CardMeasurer` renders every card once at 100% outside the view. The measured size
   becomes `native`.
+- `PrintPager` goes to a sheet by button or number. A click on a card name in the list
+  opens the first sheet that holds the card.
 - `PrintSheet` draws one side of a sheet. All sides are in the page, and only the
   chosen one is visible on screen. Printing shows all of them.
 - `.print-sheet` needs `contain: strict`. Without it, Chromium counts the unscaled card

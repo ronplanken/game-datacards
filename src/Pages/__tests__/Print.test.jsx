@@ -100,9 +100,54 @@ describe("Print", () => {
     fireEvent.click(screen.getByLabelText("One copy more of Unit A"));
     fireEvent.click(screen.getByLabelText("One copy less of Unit B"));
     expect(sheets(container)).toEqual(["Unit A frontUnit A front", "Unit C front"]);
-    fireEvent.click(screen.getByRole("button", { name: "None" }));
+    fireEvent.click(screen.getByLabelText("Print Unit A"));
+    fireEvent.click(screen.getByLabelText("Print Unit C"));
     expect(sheets(container)).toEqual([]);
     expect(screen.getByText("No cards selected. Add a card to see a sheet.")).toBeTruthy();
+  });
+
+  it("turns all cards on and off and keeps the copies that were set", () => {
+    const { container } = renderPrint();
+    fireEvent.click(screen.getByLabelText("One copy more of Unit A"));
+    fireEvent.click(screen.getByLabelText("Print Unit B"));
+    fireEvent.click(screen.getByRole("checkbox", { name: "All cards" }));
+    expect(sheets(container)).toEqual(["Unit A frontUnit A front", "Unit B frontUnit C front"]);
+    fireEvent.click(screen.getByRole("checkbox", { name: "Print all Units" }));
+    expect(sheets(container)).toEqual([]);
+  });
+
+  it("goes through the sheets by button, number and card", () => {
+    const { container } = renderPrint();
+    const activeSheet = () => container.querySelector(".print-sheet-active").textContent;
+    const input = screen.getByLabelText("Sheet number");
+    expect(screen.getByLabelText("Previous sheet").disabled).toBe(true);
+    fireEvent.click(screen.getByLabelText("Next sheet"));
+    expect(activeSheet()).toBe("Unit C front");
+    expect(input.value).toBe("2");
+    fireEvent.change(input, { target: { value: "1" } });
+    expect(activeSheet()).toBe("Unit A frontUnit B front");
+    fireEvent.click(screen.getByRole("button", { name: "Unit C" }));
+    expect(activeSheet()).toBe("Unit C front");
+    expect(screen.getByRole("button", { name: "Unit C" }).closest("li").className).toContain("selected");
+  });
+
+  it("leaves the page with Cancel", () => {
+    renderPrint();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.getByText("Editor")).toBeTruthy();
+  });
+
+  it("saves a scale, a number per sheet and a position", () => {
+    renderPrint();
+    fireEvent.change(screen.getByLabelText("Units"), { target: { value: "scale" } });
+    fireEvent.change(screen.getByLabelText("Units scale (%)"), { target: { value: "40" } });
+    expect(currentSettings.printJob.sizes.unit).toEqual({ type: "scale", percent: 40 });
+    fireEvent.change(screen.getByLabelText("Units"), { target: { value: "perSheet" } });
+    fireEvent.change(screen.getByLabelText("Units per sheet"), { target: { value: "8" } });
+    expect(currentSettings.printJob.sizes.unit).toMatchObject({ type: "fit", perSheet: 8 });
+    fireEvent.change(screen.getByLabelText("Vertical"), { target: { value: "top" } });
+    fireEvent.change(screen.getByLabelText("Row space (mm)"), { target: { value: "0" } });
+    expect(currentSettings.printJob).toMatchObject({ alignY: "top", rowGap: 0, columnGap: 4 });
   });
 
   it("saves the chosen preset", () => {
@@ -143,7 +188,7 @@ describe("Print", () => {
     fireEvent.click(screen.getByRole("button", { name: "Print" }));
     expect(window.print).not.toHaveBeenCalled();
     expect(screen.getByText("On, flip on the long edge")).toBeTruthy();
-    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByLabelText(/100 mm ruler/));
     expect(document.querySelectorAll(".print-ruler")).toHaveLength(1);
     fireEvent.click(screen.getByText("Open print dialog"));
     expect(window.print).toHaveBeenCalledTimes(1);

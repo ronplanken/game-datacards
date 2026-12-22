@@ -33,13 +33,6 @@ const GROUP_BY_CARD_TYPE = {
   rule: "rule",
 };
 
-const DEFAULT_CARD_PIXELS = {
-  unit: { width: 1077, height: 714 },
-  stratagem: { width: 260, height: 458 },
-  enhancement: { width: 260, height: 458 },
-  rule: { width: 460, height: 620 },
-};
-
 const preset = (label, unit, small) => ({
   label,
   sizes: { unit, stratagem: small, enhancement: small, rule: small },
@@ -47,6 +40,7 @@ const preset = (label, unit, small) => ({
 
 export const fixedSize = ({ width, height }) => ({ type: "fixed", width, height });
 export const fitSize = (perSheet) => ({ type: "fit", perSheet });
+export const scaleSize = (percent) => ({ type: "scale", percent });
 
 export const PRINT_PRESETS = {
   official: preset("Official size", fixedSize(CARD_SIZES.official), fixedSize(CARD_SIZES.tarot)),
@@ -61,6 +55,8 @@ export const DEFAULT_PRINT_JOB = {
   margin: 5,
   rowGap: 4,
   columnGap: 4,
+  alignX: "center",
+  alignY: "center",
   sides: "front",
   backgrounds: "standard",
   cutting: "marks",
@@ -139,11 +135,16 @@ const groupIntoLanes = (items, sides) => {
   return [...lanes.values()];
 };
 
+const scaleNative = ({ width, height }, percent) => {
+  const scale = (percent / 100) * MM_PER_PX;
+  return { width: width * scale, height: height * scale };
+};
+
 const findGrid = (lane, area, settings) => {
   const size = settings.sizes[lane.group];
-  return size.type === "fit"
-    ? findLargestGrid(lane.native, lane.folded, area, settings, size.perSheet)
-    : findFixedGrid(orientLike(size, lane.native), lane.folded, area, settings);
+  if (size.type === "fit") return findLargestGrid(lane.native, lane.folded, area, settings, size.perSheet);
+  const card = size.type === "scale" ? scaleNative(lane.native, size.percent) : orientLike(size, lane.native);
+  return findFixedGrid(card, lane.folded, area, settings);
 };
 
 const sharesSheet = (a, b) =>
@@ -196,9 +197,18 @@ const isBetterPlan = (plan, best) => {
 
 const fitContent = (native, slot) => Math.min(slot.width / native.width, slot.height / native.height);
 
-const placeCells = ({ grid, entries }, page, { rowGap, columnGap }) => {
-  const left = (page.width - grid.columns * grid.cellWidth - (grid.columns - 1) * columnGap) / 2;
-  const top = (page.height - grid.rows * grid.cellHeight - (grid.rows - 1) * rowGap) / 2;
+const ALIGN_SHARE = { left: 0, top: 0, center: 0.5, right: 1, bottom: 1 };
+
+const alignGrid = (pageLength, gridLength, margin, align) =>
+  margin + (pageLength - margin * 2 - gridLength) * (ALIGN_SHARE[align] ?? ALIGN_SHARE.center);
+
+const placeCells = ({ grid, entries }, page, { rowGap, columnGap, margin, alignX, alignY }) => {
+  const columns = Math.min(grid.columns, entries.length);
+  const rows = Math.ceil(entries.length / grid.columns);
+  const gridWidth = columns * grid.cellWidth + (columns - 1) * columnGap;
+  const gridHeight = rows * grid.cellHeight + (rows - 1) * rowGap;
+  const left = alignGrid(page.width, gridWidth, margin, alignX);
+  const top = alignGrid(page.height, gridHeight, margin, alignY);
   return entries.map((entry, index) => ({
     ...entry,
     x: left + (index % grid.columns) * (grid.cellWidth + columnGap),
@@ -329,17 +339,22 @@ const migrateOrientation = ({ pageSize, pageOrientation, customSize }) => {
 };
 
 const migrateSizes = ({ cardScaling, cardsPerPage }) => {
-  const sizeFor = (group) => {
-    if (!cardScaling) return fitSize(cardsPerPage || 1);
-    const { width, height } = DEFAULT_CARD_PIXELS[group];
-    const scale = (cardScaling / 100) * MM_PER_PX;
-    return fixedSize({ width: round(width * scale), height: round(height * scale) });
-  };
-  return Object.fromEntries(PRINT_GROUPS.map((group) => [group, sizeFor(group)]));
+  const size = cardScaling ? scaleSize(cardScaling) : fitSize(cardsPerPage || 1);
+  return Object.fromEntries(PRINT_GROUPS.map((group) => [group, size]));
 };
 
-const LEGACY_DEFAULTS = { pageSize: "A4", pageOrientation: "portrait", print_side: "front", backgrounds: "standard" };
-const LEGACY_IGNORED = ["cardAlignment", "verticalAlignment", "customSize", "force_print_side"];
+const LEGACY_ALIGN_X = { "flex-start": "left", "flex-end": "right" };
+const LEGACY_ALIGN_Y = { "flex-end": "bottom" };
+
+const LEGACY_DEFAULTS = {
+  pageSize: "A4",
+  pageOrientation: "portrait",
+  print_side: "front",
+  backgrounds: "standard",
+  cardAlignment: "space-evenly",
+  verticalAlignment: "flex-start",
+};
+const LEGACY_IGNORED = ["customSize", "force_print_side"];
 
 const isUntouched = (legacy) =>
   Object.entries(legacy).every(
@@ -355,6 +370,8 @@ export const migratePrintSettings = (legacy) => {
     margin: round((legacy.pagePadding || 0) * MM_PER_PX),
     rowGap: round((legacy.rowGap || 0) * MM_PER_PX),
     columnGap: round((legacy.columnGap || 0) * MM_PER_PX),
+    alignX: LEGACY_ALIGN_X[legacy.cardAlignment] || DEFAULT_PRINT_JOB.alignX,
+    alignY: LEGACY_ALIGN_Y[legacy.verticalAlignment] || DEFAULT_PRINT_JOB.alignY,
     sides: LEGACY_SIDES[legacy.print_side] || DEFAULT_PRINT_JOB.sides,
     backgrounds: legacy.backgrounds || DEFAULT_PRINT_JOB.backgrounds,
     sizes: migrateSizes(legacy),

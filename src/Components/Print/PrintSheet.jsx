@@ -26,6 +26,12 @@ const Ruler = ({ page }) => {
   );
 };
 
+const SlotCard = memo(({ card, side, backgrounds }) => (
+  <CardRenderer card={card} cardScaling={100} printSide={side} forcePrintSide backgrounds={backgrounds} />
+));
+
+SlotCard.displayName = "SlotCard";
+
 export const PrintSheet = memo(({ page, sheet, side, slots, backgrounds, cutting, showRuler, isActive }) => {
   const isFront = side === "front";
   return (
@@ -48,13 +54,7 @@ export const PrintSheet = memo(({ page, sheet, side, slots, backgrounds, cutting
               height: `${slot.item.native.height}px`,
               transform: slotTransform(slot),
             }}>
-            <CardRenderer
-              card={slot.item.card}
-              cardScaling={100}
-              printSide={slot.side}
-              forcePrintSide
-              backgrounds={backgrounds}
-            />
+            <SlotCard card={slot.item.card} side={slot.side} backgrounds={backgrounds} />
           </div>
         </div>
       ))}

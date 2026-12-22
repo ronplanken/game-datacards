@@ -1,4 +1,6 @@
 import {
+  MAX_SCALE,
+  MIN_SCALE,
   SMALL_TEXT_POINTS,
   describePrintedSize,
   getSizeKey,
@@ -9,6 +11,8 @@ import { PAPER_SIZES, PRINT_GROUPS, PRINT_PRESETS } from "../../Helpers/printShe
 import { ChoiceButtons, NumberField, SelectField } from "./PrintFields";
 import { PrintSection } from "./PrintSection";
 import {
+  ALIGN_X_OPTIONS,
+  ALIGN_Y_OPTIONS,
   COLOUR_OPTIONS,
   CUTTING_OPTIONS,
   ORIENTATION_OPTIONS,
@@ -21,7 +25,11 @@ import {
 } from "./printLabels";
 
 const sameSize = (a, b) =>
-  a.type === b.type && a.perSheet === b.perSheet && a.width === b.width && a.height === b.height;
+  a.type === b.type &&
+  a.perSheet === b.perSheet &&
+  a.percent === b.percent &&
+  a.width === b.width &&
+  a.height === b.height;
 
 const usesPreset = (sizes, preset) => PRINT_GROUPS.every((group) => sameSize(sizes[group], preset.sizes[group]));
 
@@ -96,7 +104,7 @@ const CardSizeFields = ({ group, native, size, sheets, onChange }) => {
         options={getSizeOptions(native)}
         onChange={(key) => onChange(parseSizeKey(key, size, native))}
       />
-      {sizeKey === "custom" && size.type === "fixed" && (
+      {sizeKey === "custom" && (
         <div className="print-fields print-fields-nested">
           <NumberField
             label={`${label} width (mm)`}
@@ -114,7 +122,7 @@ const CardSizeFields = ({ group, native, size, sheets, onChange }) => {
           />
         </div>
       )}
-      {sizeKey === "custom" && size.type === "fit" && (
+      {sizeKey === "perSheet" && (
         <div className="print-fields print-fields-nested">
           <NumberField
             label={`${label} per sheet`}
@@ -122,6 +130,17 @@ const CardSizeFields = ({ group, native, size, sheets, onChange }) => {
             min={1}
             max={20}
             onChange={(perSheet) => onChange({ ...size, perSheet: Math.floor(perSheet) })}
+          />
+        </div>
+      )}
+      {sizeKey === "scale" && (
+        <div className="print-fields print-fields-nested">
+          <NumberField
+            label={`${label} scale (%)`}
+            value={size.percent}
+            min={MIN_SCALE}
+            max={MAX_SCALE}
+            onChange={(percent) => onChange({ ...size, percent })}
           />
         </div>
       )}
@@ -175,6 +194,47 @@ export const PrintSettingsPanel = ({ job, updateJob, plan, natives, hasBacks, co
         </PrintSection>
       )}
 
+      <PrintSection
+        title="Position"
+        summary={`${findLabel(ALIGN_X_OPTIONS, job.alignX)}, ${findLabel(ALIGN_Y_OPTIONS, job.alignY).toLowerCase()}`}
+        collapsible={collapsible}>
+        <div className="print-fields">
+          <SelectField
+            label="Horizontal"
+            value={job.alignX}
+            options={ALIGN_X_OPTIONS}
+            onChange={(alignX) => updateJob({ alignX })}
+          />
+          <SelectField
+            label="Vertical"
+            value={job.alignY}
+            options={ALIGN_Y_OPTIONS}
+            onChange={(alignY) => updateJob({ alignY })}
+          />
+          <NumberField
+            label="Column space (mm)"
+            value={job.columnGap}
+            min={0}
+            max={30}
+            onChange={(columnGap) => updateJob({ columnGap })}
+          />
+          <NumberField
+            label="Row space (mm)"
+            value={job.rowGap}
+            min={0}
+            max={30}
+            onChange={(rowGap) => updateJob({ rowGap })}
+          />
+          <NumberField
+            label="Page margin (mm)"
+            value={job.margin}
+            min={0}
+            max={30}
+            onChange={(margin) => updateJob({ margin })}
+          />
+        </div>
+      </PrintSection>
+
       <PrintSection title="Sides" summary={findLabel(SIDE_OPTIONS, job.sides)} collapsible={collapsible}>
         <ChoiceButtons
           label="Sides"
@@ -201,20 +261,6 @@ export const PrintSettingsPanel = ({ job, updateJob, plan, natives, hasBacks, co
             value={job.cutting}
             options={CUTTING_OPTIONS}
             onChange={(cutting) => updateJob({ cutting })}
-          />
-          <NumberField
-            label="Page margin (mm)"
-            value={job.margin}
-            min={0}
-            max={30}
-            onChange={(margin) => updateJob({ margin })}
-          />
-          <NumberField
-            label="Space between (mm)"
-            value={job.columnGap}
-            min={0}
-            max={30}
-            onChange={(gap) => updateJob({ rowGap: gap, columnGap: gap })}
           />
         </div>
       </PrintSection>

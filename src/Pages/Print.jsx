@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { flushSync } from "react-dom";
 import { Button, Grid } from "antd";
-import { ChevronLeft } from "lucide-react";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 
 import "../App.css";
@@ -12,8 +11,8 @@ import { resolveCardType } from "../Components/Custom/CustomCardDisplay";
 import { CardMeasurer } from "../Components/Print/CardMeasurer";
 import { PrintCardPicker } from "../Components/Print/PrintCardPicker";
 import { PrintCheckDialog } from "../Components/Print/PrintCheckDialog";
-import { ChoiceButtons } from "../Components/Print/PrintFields";
 import { PrintFitNotice } from "../Components/Print/PrintFitNotice";
+import { PrintPager } from "../Components/Print/PrintPager";
 import { PrintPreview } from "../Components/Print/PrintPreview";
 import { PrintSettingsPanel } from "../Components/Print/PrintSettingsPanel";
 import { describeSheets } from "../Components/Print/printLabels";
@@ -26,10 +25,6 @@ import { usePrintJob } from "../Hooks/usePrintJob";
 import { SettingsOverride, useSettingsStorage } from "../Hooks/useSettingsStorage";
 import { useUmami } from "../Hooks/useUmami";
 
-const FACE_OPTIONS = [
-  { value: "front", label: "Front" },
-  { value: "back", label: "Back" },
-];
 const PHONE_WIDTH = 768;
 const PHONE_SETTINGS = { showCardsAsDoubleSided: false };
 
@@ -72,6 +67,7 @@ const PrintPage = ({ category, cards }) => {
           const { smallestText, ...native } = measurements[key];
           return Array.from({ length: copies(key) }, (_, index) => ({
             id: `${key}-${index}`,
+            key,
             card,
             group,
             hasBack,
@@ -96,6 +92,15 @@ const PrintPage = ({ category, cards }) => {
   const activeSide = sides.some(({ sheet, side }) => sheet === visible.sheet && side === visible.side)
     ? visible
     : { ...visible, side: "front" };
+
+  const keysOnSheet = new Set(plan.sheets[visible.sheet]?.front.map(({ item }) => item.key));
+
+  const showCard = (key) => {
+    const sheet = plan.sheets.findIndex(({ front }) => front.some(({ item }) => item.key === key));
+    if (sheet >= 0) setActive({ ...activeSide, sheet });
+  };
+
+  const changeCopies = (changes) => setCopyChanges((previous) => ({ ...previous, ...changes }));
 
   useEffect(() => {
     trackEvent("print-open", { cardCount: cards.length });
@@ -122,33 +127,21 @@ const PrintPage = ({ category, cards }) => {
       <CardMeasurer entries={entries} register={register} />
       <main className="print-layout">
         <aside className="print-panel print-panel-cards" aria-label="Cards to print">
+          <header className="print-panel-header">
+            <h1>{category.name}</h1>
+            <span aria-live="polite">{hasSheets ? describeSheets(plan, job.paper) : "No sheets"}</span>
+          </header>
           <PrintCardPicker
             entries={entries}
             copies={copies}
+            keysOnSheet={keysOnSheet}
             collapsible={isNarrow}
-            onChange={(key, value) => setCopyChanges((previous) => ({ ...previous, [key]: value }))}
-            onSetAll={(value) => setCopyChanges(Object.fromEntries(entries.map(({ key }) => [key, value])))}
+            onChange={changeCopies}
+            onShow={showCard}
           />
         </aside>
 
         <section className="print-preview" aria-label="Preview">
-          <div className="print-preview-bar">
-            <Button icon={<ChevronLeft size={16} />} onClick={goBack}>
-              Back
-            </Button>
-            <div className="print-preview-title">
-              <h1>{category.name}</h1>
-              <span aria-live="polite">{hasSheets ? describeSheets(plan, job.paper) : "Preview"}</span>
-            </div>
-            {hasBackSides && (
-              <ChoiceButtons
-                label="Side of the sheet"
-                value={activeSide.side}
-                options={FACE_OPTIONS}
-                onChange={(side) => setActive({ ...activeSide, side })}
-              />
-            )}
-          </div>
           <PrintFitNotice unplaced={plan.unplaced} paper={job.paper} onShrink={shrink} />
           {undrawn.length > 0 && (
             <div className="print-notice" role="status">
@@ -157,15 +150,10 @@ const PrintPage = ({ category, cards }) => {
               </span>
             </div>
           )}
-          <PrintPreview
-            plan={plan}
-            sides={sides}
-            job={job}
-            showRuler={showRuler}
-            active={activeSide}
-            onSelect={(sheet) => setActive({ ...activeSide, sheet })}>
+          <PrintPreview plan={plan} sides={sides} job={job} showRuler={showRuler} active={activeSide}>
             {selected.length === 0 && <p className="print-empty">No cards selected. Add a card to see a sheet.</p>}
           </PrintPreview>
+          <PrintPager total={plan.sheets.length} active={activeSide} hasBackSides={hasBackSides} onChange={setActive} />
         </section>
 
         <aside className="print-panel print-panel-settings" aria-label="Print settings">
@@ -180,7 +168,10 @@ const PrintPage = ({ category, cards }) => {
             />
           </div>
           <div className="print-panel-footer">
-            <Button block size="large" type="primary" disabled={!hasSheets} onClick={() => setIsDialogOpen(true)}>
+            <Button size="large" onClick={goBack}>
+              Cancel
+            </Button>
+            <Button size="large" type="primary" disabled={!hasSheets} onClick={() => setIsDialogOpen(true)}>
               Print
             </Button>
           </div>
